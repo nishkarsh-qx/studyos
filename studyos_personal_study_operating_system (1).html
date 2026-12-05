@@ -1,0 +1,3547 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyOS — Personal Study Operating System</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            paper: {
+              50: '#FAF9F6',
+              100: '#F3F1EC',
+              200: '#E6E3DB',
+              300: '#D4D0C5',
+            },
+            obsidian: {
+              950: '#090A0D',
+              900: '#0E1015',
+              850: '#14171F',
+              800: '#1B1F2A',
+              700: '#272D3D',
+            },
+            vermilion: {
+              500: '#E5484D',
+              600: '#DC3E42',
+            },
+          },
+          animation: {
+            'fade-in': 'fadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            'slide-up': 'slideUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            'pulse-soft': 'pulseSoft 2.4s ease-in-out infinite',
+            'breathe': 'breathe 6s ease-in-out infinite',
+          },
+          keyframes: {
+            fadeIn: {
+              '0%': { opacity: '0' },
+              '100%': { opacity: '1' },
+            },
+            slideUp: {
+              '0%': { opacity: '0', transform: 'translateY(12px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            },
+            pulseSoft: {
+              '0%, 100%': { opacity: '1' },
+              '50%': { opacity: '0.45' },
+            },
+            breathe: {
+              '0%, 100%': { transform: 'scale(1)', opacity: '0.35' },
+              '50%': { transform: 'scale(1.06)', opacity: '0.65' },
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Subtle architectural dot-grid canvas background */
+    .bg-dot-grid {
+      background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .dark .bg-dot-grid {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* Ultra-clean scrollbars */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.48);
+    }
+
+    /* Smooth SVG Progress Ring */
+    .progress-ring-circle {
+      transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    /* Frosted architectural glass */
+    .glass-surface {
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    /* Tactile card hover elevation */
+    .bento-card {
+      transition: border-color 0.22s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease;
+    }
+    .bento-card:hover {
+      border-color: rgba(100, 116, 139, 0.35);
+    }
+    .dark .bento-card:hover {
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    /* 3D Flashcard Flip */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .flip-card-inner {
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .flip-card-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flip-card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Tabular numbers for razor-sharp alignment */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    html, body {
+      overflow-x: hidden;
+    }
+  </style>
+</head>
+
+<body class="bg-paper-50 text-neutral-900 dark:bg-obsidian-950 dark:text-neutral-100 font-sans antialiased bg-dot-grid selection:bg-indigo-500/25 selection:text-indigo-200 transition-colors duration-300">
+
+  <!-- ======================================================================= -->
+  <!-- ONBOARDING SETUP WIZARD (First Visit or Reset)                          -->
+  <!-- ======================================================================= -->
+  <div id="onboardingOverlay" class="hidden fixed inset-0 z-50 bg-paper-50/95 dark:bg-obsidian-950/95 glass-surface overflow-y-auto flex items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-2xl bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/10 rounded-3xl shadow-2xl overflow-hidden animate-slide-up my-auto">
+
+      <!-- Wizard Top Editorial Bar -->
+      <div class="px-6 sm:px-8 pt-7 pb-6 border-b border-paper-200 dark:border-white/10">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3.5">
+            <div class="w-10 h-10 rounded-2xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 flex items-center justify-center font-display font-extrabold text-sm tracking-tight shadow-sm">
+              OS
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-neutral-400">Setup Workspace</span>
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              </div>
+              <h1 class="font-display text-lg sm:text-xl font-bold tracking-tight text-neutral-900 dark:text-white">Welcome to StudyOS</h1>
+            </div>
+          </div>
+          <span id="obStepCounter" class="text-xs font-mono font-semibold px-3 py-1 rounded-full bg-paper-100 dark:bg-obsidian-800 border border-paper-200 dark:border-white/10 text-neutral-600 dark:text-neutral-300">01 / 03</span>
+        </div>
+
+        <!-- Precision Step Hairlines -->
+        <div class="grid grid-cols-3 gap-2.5 mt-6">
+          <div id="obProg1" class="h-1 rounded-full bg-neutral-900 dark:bg-white transition-all"></div>
+          <div id="obProg2" class="h-1 rounded-full bg-paper-200 dark:bg-white/10 transition-all"></div>
+          <div id="obProg3" class="h-1 rounded-full bg-paper-200 dark:bg-white/10 transition-all"></div>
+        </div>
+      </div>
+
+      <!-- Wizard Body -->
+      <div class="p-6 sm:p-8">
+
+        <!-- STEP 1: Profile & Daily Goal -->
+        <div id="obStep1" class="space-y-6 animate-fade-in">
+          <div>
+            <span class="font-mono text-[11px] uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-400 font-semibold">01 · Identity &amp; Rhythm</span>
+            <h2 class="font-display text-xl sm:text-2xl font-bold text-neutral-900 dark:text-white mt-1">Let's calibrate your workspace</h2>
+            <p class="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-1">Your daily focus ring, streak telemetry, and pacing insights adapt to your target.</p>
+          </div>
+
+          <div class="space-y-5">
+            <div>
+              <label class="block font-mono text-[11px] font-semibold uppercase tracking-[0.15em] text-neutral-500 dark:text-neutral-400 mb-2">Your Name</label>
+              <input id="obNameInput" type="text" placeholder="e.g., Aarav, Priya, Nishkarsh..." class="w-full px-4 py-3 rounded-xl text-sm bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+            </div>
+
+            <div class="p-4 rounded-2xl bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10">
+              <div class="flex items-center justify-between mb-2">
+                <label class="font-mono text-[11px] font-semibold uppercase tracking-[0.15em] text-neutral-500 dark:text-neutral-400">Daily Study Target</label>
+                <span id="obGoalLabel" class="font-mono text-sm font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">6.0 hours / day</span>
+              </div>
+              <input id="obGoalSlider" type="range" min="1" max="14" step="0.5" value="6" oninput="document.getElementById('obGoalLabel').textContent = Number(this.value).toFixed(1) + ' hours / day'" class="w-full accent-indigo-600 cursor-pointer" />
+              <div class="flex justify-between text-[11px] text-neutral-400 font-mono mt-1.5">
+                <span>1h Light</span>
+                <span>6h Steady</span>
+                <span>10h Deep</span>
+                <span>14h Sprint</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 2: Target Exam & Date -->
+        <div id="obStep2" class="hidden space-y-6 animate-fade-in">
+          <div>
+            <span class="font-mono text-[11px] uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-400 font-semibold">02 · Milestone</span>
+            <h2 class="font-display text-xl sm:text-2xl font-bold text-neutral-900 dark:text-white mt-1">What milestone are you working toward?</h2>
+            <p class="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-1">Select a quick preset or enter your own exam date to power the live countdown and pacing engine.</p>
+          </div>
+
+          <!-- Quick Exam Presets -->
+          <div class="flex flex-wrap gap-2" id="obExamPresets">
+            <button type="button" onclick="pickExamPreset('JEE Main')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-paper-100 dark:bg-obsidian-850 hover:bg-neutral-900 hover:text-white dark:hover:bg-white dark:hover:text-neutral-950 border border-paper-200 dark:border-white/10 transition-colors">JEE Main</button>
+            <button type="button" onclick="pickExamPreset('JEE Advanced')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-paper-100 dark:bg-obsidian-850 hover:bg-neutral-900 hover:text-white dark:hover:bg-white dark:hover:text-neutral-950 border border-paper-200 dark:border-white/10 transition-colors">JEE Advanced</button>
+            <button type="button" onclick="pickExamPreset('NEET UG')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-paper-100 dark:bg-obsidian-850 hover:bg-neutral-900 hover:text-white dark:hover:bg-white dark:hover:text-neutral-950 border border-paper-200 dark:border-white/10 transition-colors">NEET UG</button>
+            <button type="button" onclick="pickExamPreset('Class 12 Boards')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-paper-100 dark:bg-obsidian-850 hover:bg-neutral-900 hover:text-white dark:hover:bg-white dark:hover:text-neutral-950 border border-paper-200 dark:border-white/10 transition-colors">Class 12 Boards</button>
+            <button type="button" onclick="pickExamPreset('UPSC CSE')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-paper-100 dark:bg-obsidian-850 hover:bg-neutral-900 hover:text-white dark:hover:bg-white dark:hover:text-neutral-950 border border-paper-200 dark:border-white/10 transition-colors">UPSC CSE</button>
+            <button type="button" onclick="pickExamPreset('GATE')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-paper-100 dark:bg-obsidian-850 hover:bg-neutral-900 hover:text-white dark:hover:bg-white dark:hover:text-neutral-950 border border-paper-200 dark:border-white/10 transition-colors">GATE</button>
+            <button type="button" onclick="pickExamPreset('CAT')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-paper-100 dark:bg-obsidian-850 hover:bg-neutral-900 hover:text-white dark:hover:bg-white dark:hover:text-neutral-950 border border-paper-200 dark:border-white/10 transition-colors">CAT</button>
+            <button type="button" onclick="pickExamPreset('Semester Finals')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-paper-100 dark:bg-obsidian-850 hover:bg-neutral-900 hover:text-white dark:hover:bg-white dark:hover:text-neutral-950 border border-paper-200 dark:border-white/10 transition-colors">Semester Finals</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-mono text-[11px] font-semibold uppercase tracking-[0.15em] text-neutral-500 dark:text-neutral-400 mb-2">Target Exam Name</label>
+              <input id="obExamNameInput" type="text" placeholder="e.g., JEE Main 2027" class="w-full px-4 py-3 rounded-xl text-sm bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+            </div>
+            <div>
+              <label class="block font-mono text-[11px] font-semibold uppercase tracking-[0.15em] text-neutral-500 dark:text-neutral-400 mb-2">Exam Date &amp; Time</label>
+              <input id="obExamDateInput" type="datetime-local" class="w-full px-4 py-3 rounded-xl text-sm bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 3: Choose / Customize Subjects -->
+        <div id="obStep3" class="hidden space-y-5 animate-fade-in">
+          <div>
+            <span class="font-mono text-[11px] uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-400 font-semibold">03 · Curriculum</span>
+            <h2 class="font-display text-xl sm:text-2xl font-bold text-neutral-900 dark:text-white mt-1">Configure your subjects</h2>
+            <p class="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-1">Pick a stream template or add any custom subjects you want to track.</p>
+          </div>
+
+          <!-- Stream Presets -->
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="applyStreamPreset('pcm')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-colors">PCM (JEE / Engg)</button>
+            <button type="button" onclick="applyStreamPreset('pcb')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 transition-colors">PCB (NEET / Med)</button>
+            <button type="button" onclick="applyStreamPreset('pcmb')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-500/20 hover:bg-violet-500/20 transition-colors">PCMB</button>
+            <button type="button" onclick="applyStreamPreset('commerce')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 transition-colors">Commerce</button>
+            <button type="button" onclick="applyStreamPreset('upsc')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 hover:bg-rose-500/20 transition-colors">UPSC / Arts</button>
+            <button type="button" onclick="applyStreamPreset('cs')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 hover:bg-cyan-500/20 transition-colors">CS / GATE</button>
+          </div>
+
+          <!-- Active Subjects List -->
+          <div id="obSubjectList" class="flex flex-wrap gap-2 min-h-[52px] p-3.5 rounded-2xl bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10"></div>
+
+          <!-- Add Custom Subject Row -->
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="obNewSubName" type="text" placeholder="Add custom subject (e.g., English, Coding, Polity)..." class="flex-1 px-3.5 py-2.5 rounded-xl text-sm bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40" onkeydown="if(event.key==='Enter'){event.preventDefault(); addObSubject();}" />
+            <div class="flex gap-2">
+              <select id="obNewSubColor" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-800 dark:text-neutral-200">
+                <option value="blue">Cobalt</option>
+                <option value="emerald">Emerald</option>
+                <option value="amber">Amber</option>
+                <option value="violet">Violet</option>
+                <option value="rose">Crimson</option>
+                <option value="cyan">Cyan</option>
+                <option value="indigo">Indigo</option>
+                <option value="orange">Tangerine</option>
+              </select>
+              <button type="button" onclick="addObSubject()" class="px-4 py-2.5 rounded-xl bg-neutral-900 dark:bg-white hover:opacity-90 text-white dark:text-neutral-950 text-xs font-bold shrink-0 transition-all">+ Add</button>
+            </div>
+          </div>
+
+          <!-- Starter Data Toggle -->
+          <label class="flex items-center gap-2.5 text-xs text-neutral-600 dark:text-neutral-400 cursor-pointer select-none pt-1">
+            <input id="obStarterDataCheck" type="checkbox" checked class="w-4 h-4 rounded accent-indigo-600" />
+            <span>Include sample starter chapters, study logs &amp; vault cards so I can explore right away</span>
+          </label>
+        </div>
+
+        <!-- Inline Validation Message -->
+        <p id="obErrorMsg" class="hidden text-xs font-semibold text-rose-500 mt-4"></p>
+
+        <!-- Wizard Footer Actions -->
+        <div class="flex items-center justify-between pt-6 mt-6 border-t border-paper-200 dark:border-white/10">
+          <button id="obBackBtn" type="button" onclick="obPrevStep()" class="invisible px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-paper-100 dark:bg-obsidian-800 text-neutral-700 dark:text-neutral-200 hover:bg-paper-200 dark:hover:bg-obsidian-700 transition-colors">
+            ← Back
+          </button>
+          <div class="flex items-center gap-3">
+            <label class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-neutral-500 dark:text-neutral-400 hover:text-indigo-500 cursor-pointer transition-colors" title="Restore from an existing JSON backup">
+              Import Backup
+              <input type="file" accept=".json" onchange="importData(event)" class="hidden" />
+            </label>
+            <button id="obNextBtn" type="button" onclick="obNextStep()" class="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-neutral-900 dark:bg-white hover:opacity-90 text-white dark:text-neutral-950 shadow-md transition-all">
+              Continue →
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- DEEP FOCUS FULLSCREEN OVERLAY                                           -->
+  <!-- ======================================================================= -->
+  <div id="deepFocusOverlay" class="hidden fixed inset-0 z-50 bg-paper-50 dark:bg-obsidian-950 bg-dot-grid flex flex-col justify-between p-6 sm:p-10 animate-fade-in">
+    <!-- Top Bar -->
+    <div class="flex items-center justify-between max-w-5xl w-full mx-auto">
+      <div class="flex items-center gap-3">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse-soft"></span>
+        <span class="font-mono text-xs uppercase tracking-[0.2em] text-neutral-500 dark:text-neutral-400">Deep Focus Sanctuary</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="toggleSoundscapeQuick()" id="dfAudioBtn" class="px-3.5 py-2 rounded-xl text-xs font-mono font-semibold bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/10 text-neutral-700 dark:text-neutral-200 hover:border-indigo-500/50 transition-colors">
+          Audio: Off
+        </button>
+        <button onclick="exitDeepFocus()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 hover:opacity-90 transition-all">
+          Exit Focus (Esc)
+        </button>
+      </div>
+    </div>
+
+    <!-- Center Monumental Clock -->
+    <div class="flex flex-col items-center justify-center my-auto text-center relative">
+      <div class="w-72 h-72 sm:w-96 sm:h-96 rounded-full border border-indigo-500/20 dark:border-indigo-400/15 absolute animate-breathe pointer-events-none"></div>
+      <span id="dfSubjectLabel" class="font-mono text-xs uppercase tracking-[0.22em] px-4 py-1.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 mb-5">Subject</span>
+      <div id="dfTimerDisplay" class="font-mono text-7xl sm:text-9xl font-bold tracking-tighter text-neutral-900 dark:text-white tabular-nums">25:00</div>
+      <p id="dfPhaseLabel" class="font-mono text-xs sm:text-sm uppercase tracking-[0.2em] text-neutral-500 dark:text-neutral-400 mt-4">Focus Session</p>
+
+      <!-- Active Task Reminder -->
+      <div id="dfActiveTaskWrap" class="mt-8 px-5 py-3 rounded-2xl bg-white/80 dark:bg-obsidian-900/80 border border-paper-200 dark:border-white/10 max-w-md">
+        <span class="font-mono text-[10px] uppercase tracking-[0.18em] text-neutral-400 block mb-0.5">Current Priority</span>
+        <p id="dfActiveTaskText" class="text-sm font-medium text-neutral-800 dark:text-neutral-100 truncate">Stay locked in on one thing at a time.</p>
+      </div>
+
+      <!-- Controls -->
+      <div class="flex items-center gap-3 mt-10">
+        <button id="dfToggleBtn" onclick="toggleTimer()" class="px-8 py-3.5 rounded-2xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 font-bold text-sm shadow-lg hover:opacity-90 transition-all">
+          Start Focus
+        </button>
+        <button onclick="resetTimer()" class="px-5 py-3.5 rounded-2xl bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/10 text-neutral-700 dark:text-neutral-200 font-semibold text-sm hover:border-neutral-400 transition-colors">
+          Reset
+        </button>
+        <button onclick="finishAndLogSession()" class="px-5 py-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 font-semibold text-sm hover:bg-emerald-500/25 transition-colors">
+          Save &amp; Log
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Ambient Bar -->
+    <div class="max-w-xl w-full mx-auto flex items-center justify-center gap-4 text-xs font-mono text-neutral-400">
+      <span>Space: Play / Pause</span>
+      <span>·</span>
+      <span>Esc: Exit Deep Focus</span>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- COMMAND PALETTE (Ctrl / Cmd + K)                                        -->
+  <!-- ======================================================================= -->
+  <div id="cmdPaletteBackdrop" class="hidden fixed inset-0 z-50 bg-neutral-950/60 glass-surface flex items-start justify-center pt-[14vh] p-4">
+    <div class="w-full max-w-lg bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/15 rounded-2xl shadow-2xl overflow-hidden animate-slide-up">
+      <div class="flex items-center gap-3 px-4 py-3.5 border-b border-paper-200 dark:border-white/10">
+        <svg class="w-4 h-4 text-neutral-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <input id="cmdSearchInput" type="text" oninput="renderCmdList()" placeholder="Jump to view, start focus, toggle theme..." class="flex-1 bg-transparent text-sm text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none" />
+        <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-paper-100 dark:bg-obsidian-800 text-neutral-500">ESC</span>
+      </div>
+      <div id="cmdList" class="p-2 max-h-72 overflow-y-auto space-y-1"></div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MAIN APPLICATION SHELL                                                  -->
+  <!-- ======================================================================= -->
+  <div id="appShell" class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- ==================== DESKTOP ARCHITECTURAL SIDEBAR ==================== -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white/85 dark:bg-obsidian-900/90 border-r border-paper-200 dark:border-white/[0.08] glass-surface z-30">
+      <!-- Brand Identity -->
+      <div class="px-5 py-5 flex items-center justify-between border-b border-paper-200 dark:border-white/[0.08]">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 flex items-center justify-center font-display font-extrabold text-xs tracking-tight shrink-0 shadow-sm">
+            OS
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="font-display text-sm font-extrabold tracking-tight text-neutral-900 dark:text-white leading-tight">StudyOS</h1>
+              <span class="font-mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">PRO</span>
+            </div>
+            <p id="sidebarSubSubtitle" class="text-[11px] font-medium text-neutral-500 dark:text-neutral-400 truncate mt-0.5">Personal Workspace</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Command Palette Trigger -->
+      <div class="px-3.5 pt-4 pb-1">
+        <button onclick="openCmdPalette()" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs text-neutral-500 dark:text-neutral-400 bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/[0.08] hover:border-neutral-400 dark:hover:border-white/20 transition-colors">
+          <span class="flex items-center gap-2">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            Quick Command
+          </span>
+          <kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white dark:bg-obsidian-800 border border-paper-200 dark:border-white/10">⌘K</kbd>
+        </button>
+      </div>
+
+      <!-- Indexed Editorial Navigation -->
+      <nav class="flex-1 px-3 py-3 space-y-1 overflow-y-auto" id="desktopNav">
+        <button data-view="dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <span class="font-mono text-[10px] opacity-50 w-4">01</span>
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 12a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1v-7z"/></svg>
+          <span>Overview</span>
+        </button>
+
+        <button data-view="syllabus" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <span class="font-mono text-[10px] opacity-50 w-4">02</span>
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          <span>Syllabus</span>
+        </button>
+
+        <button data-view="timer" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <span class="font-mono text-[10px] opacity-50 w-4">03</span>
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span class="flex-1 text-left">Focus Studio</span>
+          <span id="sidebarTimerBadge" class="hidden text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500 animate-pulse-soft tabular-nums">00:00</span>
+        </button>
+
+        <button data-view="vault" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <span class="font-mono text-[10px] opacity-50 w-4">04</span>
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+          <span>Notes &amp; Recall</span>
+        </button>
+
+        <button data-view="tests" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <span class="font-mono text-[10px] opacity-50 w-4">05</span>
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          <span>Test Analytics</span>
+        </button>
+      </nav>
+
+      <!-- Mini Ambient Audio Status Pill (when active) -->
+      <div id="sidebarAudioIndicator" class="hidden mx-3.5 mb-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse-soft shrink-0"></span>
+          <span class="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400 truncate">Ambient Audio On</span>
+        </div>
+        <button onclick="stopAllAmbient()" class="text-[10px] font-mono font-bold text-neutral-500 hover:text-rose-500">STOP</button>
+      </div>
+
+      <!-- Sidebar Footer: Customize, Backup & Theme -->
+      <div class="p-3.5 border-t border-paper-200 dark:border-white/[0.08] space-y-2">
+        <button onclick="openSettingsModal()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold bg-paper-100 hover:bg-paper-200 dark:bg-obsidian-850 dark:hover:bg-obsidian-800 text-neutral-800 dark:text-neutral-200 border border-paper-200 dark:border-white/[0.07] transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span>Workspace &amp; Subjects</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="exportData()" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-[11px] font-semibold bg-paper-50 hover:bg-paper-100 dark:bg-obsidian-850 dark:hover:bg-obsidian-800 border border-paper-200 dark:border-white/[0.06] text-neutral-600 dark:text-neutral-300 transition-colors" title="Export JSON">
+            Export
+          </button>
+          <label class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-[11px] font-semibold bg-paper-50 hover:bg-paper-100 dark:bg-obsidian-850 dark:hover:bg-obsidian-800 border border-paper-200 dark:border-white/[0.06] text-neutral-600 dark:text-neutral-300 transition-colors cursor-pointer" title="Import JSON">
+            Import
+            <input type="file" accept=".json" onchange="importData(event)" class="hidden" />
+          </label>
+        </div>
+
+        <button onclick="toggleTheme()" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium bg-paper-50 hover:bg-paper-100 dark:bg-obsidian-850 dark:hover:bg-obsidian-800 border border-paper-200 dark:border-white/[0.06] text-neutral-700 dark:text-neutral-300 transition-colors">
+          <span class="flex items-center gap-2">
+            <span id="themeIconSidebar">🌙</span>
+            <span id="themeLabelSidebar">Obsidian Dark</span>
+          </span>
+          <span class="w-7 h-4 rounded-full bg-paper-300 dark:bg-indigo-500 relative transition-colors">
+            <span class="absolute top-0.5 left-0.5 dark:left-3.5 w-3 h-3 rounded-full bg-white transition-all shadow-sm"></span>
+          </span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN CONTENT WRAPPER ==================== -->
+    <div class="flex-1 lg:pl-64 flex flex-col min-h-screen pb-20 lg:pb-10">
+
+      <!-- Editorial Top Header -->
+      <header class="sticky top-0 z-20 bg-paper-50/85 dark:bg-obsidian-950/85 glass-surface border-b border-paper-200 dark:border-white/[0.08] px-4 sm:px-6 lg:px-8 py-4">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+
+          <!-- Greeting, Streak & Date -->
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <h2 id="greetingTitle" class="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-neutral-900 dark:text-white">
+                  Hello, let's focus
+                </h2>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-amber-500/12 text-amber-700 dark:text-amber-400 border border-amber-500/20" title="Consecutive Study Streak">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                  <span id="streakCount">0</span>D STREAK
+                </span>
+              </div>
+              <div class="flex items-center gap-2.5 mt-1 flex-wrap">
+                <p id="currentDateDisplay" class="font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-500 dark:text-neutral-400"></p>
+                <span class="text-neutral-300 dark:text-neutral-700 hidden sm:inline">·</span>
+                <p id="pacingInsightBadge" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hidden sm:inline"></p>
+              </div>
+            </div>
+
+            <!-- Mobile Action Buttons -->
+            <div class="flex lg:hidden items-center gap-1.5 shrink-0">
+              <button onclick="openCmdPalette()" class="p-2 rounded-xl bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/10 text-neutral-600 dark:text-neutral-300" title="Quick Search">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              </button>
+              <button onclick="openSettingsModal()" class="p-2 rounded-xl bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/10 text-neutral-600 dark:text-neutral-300" title="Customize">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              </button>
+              <button onclick="toggleTheme()" class="p-2 rounded-xl bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/10 text-neutral-600 dark:text-neutral-300" title="Toggle Theme">
+                <span id="themeIconMobile" class="text-sm leading-none">🌙</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Precision Live Exam Countdown Module -->
+          <div onclick="openExamModal()" class="group cursor-pointer flex items-center gap-3.5 px-4 py-2.5 rounded-2xl bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/10 hover:border-indigo-500/50 shadow-sm transition-all self-start md:self-auto">
+            <div class="w-8 h-8 rounded-xl bg-vermilion-500/10 text-vermilion-500 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span id="examTitleDisplay" class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-500 dark:text-neutral-400">Target Exam</span>
+                <svg class="w-3 h-3 text-neutral-400 group-hover:text-indigo-400 transition-colors" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+              </div>
+              <div id="examCountdownDisplay" class="font-mono text-sm sm:text-base font-bold text-neutral-900 dark:text-white tracking-tight tabular-nums">
+                --d --h --m --s
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </header>
+
+      <!-- Main View Container -->
+      <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ========================================================== -->
+        <!-- VIEW 1: OVERVIEW DASHBOARD (BENTO ARCHITECTURE)            -->
+        <!-- ========================================================== -->
+        <section id="view-dashboard" class="view-section space-y-6 animate-fade-in">
+
+          <!-- Top Telemetry KPI Row -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+
+            <!-- 01 Daily Study Goal Ring -->
+            <div class="bento-card bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/[0.08] rounded-2xl p-5 flex items-center justify-between shadow-sm">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-[10px] text-neutral-400">01</span>
+                  <p class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-500 dark:text-neutral-400">Daily Goal</p>
+                  <button onclick="openGoalModal()" class="text-neutral-400 hover:text-indigo-500 transition-colors" title="Edit Daily Goal">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                  </button>
+                </div>
+                <p id="dashTodayHours" class="font-mono text-2xl sm:text-3xl font-bold mt-2 text-neutral-900 dark:text-white tabular-nums">0.0h</p>
+                <p id="dashGoalTargetText" class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">of 6.0h target</p>
+              </div>
+              <div class="relative w-16 h-16 shrink-0">
+                <svg class="w-16 h-16" viewBox="0 0 64 64">
+                  <circle cx="32" cy="32" r="26" stroke-width="5" fill="none" class="stroke-paper-200 dark:stroke-white/10" />
+                  <circle id="dashGoalRing" cx="32" cy="32" r="26" stroke-width="5" fill="none" stroke-linecap="round" class="stroke-indigo-500 progress-ring-circle" stroke-dasharray="163.36" stroke-dashoffset="163.36" />
+                </svg>
+                <span id="dashGoalPct" class="absolute inset-0 flex items-center justify-center text-xs font-bold font-mono text-neutral-800 dark:text-neutral-100 tabular-nums">0%</span>
+              </div>
+            </div>
+
+            <!-- 02 Overall Syllabus Mastery -->
+            <div class="bento-card bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/[0.08] rounded-2xl p-5 flex flex-col justify-between shadow-sm">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-[10px] text-neutral-400">02</span>
+                  <p class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-500 dark:text-neutral-400">Syllabus</p>
+                </div>
+                <span class="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 tabular-nums" id="dashSyllabusPct">0%</span>
+              </div>
+              <div class="mt-4 space-y-2.5">
+                <div class="w-full h-2 rounded-full bg-paper-200 dark:bg-white/10 overflow-hidden">
+                  <div id="dashSyllabusBar" class="h-full rounded-full bg-gradient-to-r from-indigo-500 via-emerald-500 to-amber-500 transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <div id="dashSubMiniPcts" class="flex items-center flex-wrap gap-x-3 gap-y-1 text-[11px] font-mono text-neutral-500 dark:text-neutral-400"></div>
+              </div>
+            </div>
+
+            <!-- 03 7-Day Focus Volume -->
+            <div class="bento-card bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/[0.08] rounded-2xl p-5 flex flex-col justify-between shadow-sm">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-[10px] text-neutral-400">03</span>
+                  <p class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-500 dark:text-neutral-400">7-Day Volume</p>
+                </div>
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              </div>
+              <div class="mt-2">
+                <p id="dashWeeklyHours" class="font-mono text-2xl sm:text-3xl font-bold text-neutral-900 dark:text-white tabular-nums">0.0h</p>
+                <p id="dashWeeklyAvg" class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">Avg 0.0h / day</p>
+              </div>
+            </div>
+
+            <!-- 04 Latest Mock Benchmark -->
+            <div class="bento-card bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/[0.08] rounded-2xl p-5 flex flex-col justify-between shadow-sm">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-[10px] text-neutral-400">04</span>
+                  <p class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-500 dark:text-neutral-400">Latest Mock</p>
+                </div>
+                <button onclick="switchView('tests')" class="font-mono text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Logs →</button>
+              </div>
+              <div class="mt-2">
+                <p id="dashLatestScore" class="font-mono text-2xl sm:text-3xl font-bold text-neutral-900 dark:text-white tabular-nums">--</p>
+                <p id="dashLatestTestName" class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5 truncate">No tests logged yet</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 84-Day Study Consistency Heatmap (Signature Visual Element) -->
+          <div class="bento-card bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/[0.08] rounded-2xl p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="font-display text-sm sm:text-base font-bold text-neutral-900 dark:text-white">Consistency Matrix</h3>
+                  <span class="font-mono text-[10px] uppercase tracking-[0.14em] px-2 py-0.5 rounded-full bg-paper-100 dark:bg-obsidian-800 text-neutral-500 dark:text-neutral-400">Last 12 Weeks</span>
+                </div>
+                <p id="heatmapSummaryText" class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">Every focused minute builds compounding momentum.</p>
+              </div>
+              <div class="flex items-center gap-1.5 text-[10px] font-mono text-neutral-400">
+                <span>Less</span>
+                <span class="w-3 h-3 rounded-[3px] bg-paper-200 dark:bg-white/[0.06]"></span>
+                <span class="w-3 h-3 rounded-[3px] bg-emerald-500/30"></span>
+                <span class="w-3 h-3 rounded-[3px] bg-emerald-500/60"></span>
+                <span class="w-3 h-3 rounded-[3px] bg-emerald-500/85"></span>
+                <span class="w-3 h-3 rounded-[3px] bg-emerald-500"></span>
+                <span>More</span>
+              </div>
+            </div>
+            <div id="consistencyHeatmap" class="overflow-x-auto pb-1"></div>
+          </div>
+
+          <!-- Middle Bento Grid: Daily Targets + Analytics -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Left Column (5 cols): Daily Targets + Daily Scratchpad -->
+            <div class="lg:col-span-5 space-y-6">
+              <!-- Daily Targets -->
+              <div class="bento-card bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/[0.08] rounded-2xl p-5 shadow-sm flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                  <div>
+                    <h3 class="font-display text-base font-bold text-neutral-900 dark:text-white">Daily Targets</h3>
+                    <p id="taskSummaryText" class="text-xs text-neutral-500 dark:text-neutral-400">0 of 0 completed</p>
+                  </div>
+                  <button onclick="clearCompletedTasks()" class="font-mono text-[11px] font-semibold text-neutral-400 hover:text-rose-500 transition-colors">Clear done</button>
+                </div>
+
+                <!-- Quick-Add Task Form -->
+                <form id="taskForm" onsubmit="addTask(event)" class="space-y-2.5 mb-4">
+                  <div class="flex gap-2">
+                    <input id="taskInput" type="text" required placeholder="Add a high-impact study target..." class="flex-1 px-3.5 py-2.5 rounded-xl text-sm bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 text-neutral-900 dark:text-white placeholder:text-neutral-400" />
+                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-neutral-900 dark:bg-white hover:opacity-90 text-white dark:text-neutral-950 text-xs font-bold transition-all shrink-0">
+                      Add
+                    </button>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <select id="taskSubject" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-700 dark:text-neutral-200 focus:outline-none"></select>
+                    <select id="taskPriority" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-700 dark:text-neutral-200 focus:outline-none">
+                      <option value="high">High Priority</option>
+                      <option value="medium" selected>Medium Priority</option>
+                      <option value="low">Low Priority</option>
+                    </select>
+                  </div>
+                </form>
+
+                <!-- Task List -->
+                <div id="taskList" class="space-y-2 flex-1 overflow-y-auto max-h-[300px] pr-1"></div>
+              </div>
+
+              <!-- Daily Scratchpad / Study Journal -->
+              <div class="bento-card bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/[0.08] rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center justify-between mb-2.5">
+                  <div>
+                    <h3 class="font-display text-sm font-bold text-neutral-900 dark:text-white">Quick Scratchpad</h3>
+                    <p class="text-[11px] text-neutral-500 dark:text-neutral-400">Jot doubts, formulas, or daily reflections (auto-saved)</p>
+                  </div>
+                  <span id="scratchpadSavedIndicator" class="font-mono text-[10px] text-emerald-500 opacity-0 transition-opacity">SAVED</span>
+                </div>
+                <textarea id="dailyScratchpad" oninput="saveScratchpad()" rows="4" placeholder="Write quick doubts to ask later, key takeaways, or tomorrow's plan..." class="w-full p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-800 dark:text-neutral-200 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 resize-none"></textarea>
+              </div>
+            </div>
+
+            <!-- Right Column (7 cols): Charts & Subject Balance -->
+            <div class="lg:col-span-7 space-y-6">
+              <!-- Weekly Study Hours Bar Chart -->
+              <div class="bento-card bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/[0.08] rounded-2xl p-5 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <div>
+                    <h3 class="font-display text-base font-bold text-neutral-900 dark:text-white">Weekly Study Output</h3>
+                    <p class="text-xs text-neutral-500 dark:text-neutral-400">Subject-stacked hours logged over the past 7 days</p>
+                  </div>
+                  <div id="weeklyChartLegend" class="flex items-center flex-wrap gap-3 text-[11px] font-medium text-neutral-500 dark:text-neutral-400"></div>
+                </div>
+                <div id="weeklyBarChart" class="w-full h-56"></div>
+              </div>
+
+              <!-- Subject-wise Time Distribution Breakdown -->
+              <div class="bento-card bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/[0.08] rounded-2xl p-5 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <div>
+                    <h3 class="font-display text-base font-bold text-neutral-900 dark:text-white">Subject Balance</h3>
+                    <p class="text-xs text-neutral-500 dark:text-neutral-400">7-day distribution to catch neglected subjects early</p>
+                  </div>
+                  <div id="neglectedAlert" class="font-mono text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/12 text-amber-700 dark:text-amber-400 border border-amber-500/20"></div>
+                </div>
+                <div id="subjectDistributionContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ========================================================== -->
+        <!-- VIEW 2: DYNAMIC SYLLABUS & CHAPTER TRACKER                 -->
+        <!-- ========================================================== -->
+        <section id="view-syllabus" class="view-section hidden space-y-6 animate-fade-in">
+
+          <!-- Dynamic Overall & Subject Progress Cards -->
+          <div id="syllabusProgressGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+          <!-- Subject Tabs & Add Chapter Bar -->
+          <div class="bento-card bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/[0.08] rounded-2xl p-5 shadow-sm space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <!-- Dynamic Tabs -->
+              <div id="syllabusTabsContainer" class="flex flex-wrap p-1 rounded-xl bg-paper-100 dark:bg-obsidian-850 border border-paper-200 dark:border-white/[0.07] self-start gap-1"></div>
+
+              <!-- Add Chapter Input -->
+              <form onsubmit="addChapter(event)" class="flex gap-2 w-full sm:w-auto sm:min-w-[300px]">
+                <input id="newChapterInput" type="text" required placeholder="Add chapter or module..." class="flex-1 px-3.5 py-2 rounded-xl text-sm bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 text-neutral-900 dark:text-white" />
+                <button type="submit" class="px-4 py-2 rounded-xl bg-neutral-900 dark:bg-white hover:opacity-90 text-white dark:text-neutral-950 text-xs font-bold transition-all shrink-0">
+                  + Chapter
+                </button>
+              </form>
+            </div>
+
+            <!-- Chapters List -->
+            <div id="chapterListContainer" class="space-y-3"></div>
+          </div>
+        </section>
+
+        <!-- ========================================================== -->
+        <!-- VIEW 3: FOCUS STUDIO (TIMER + AMBIENT SOUNDSCAPE MIXER)    -->
+        <!-- ========================================================== -->
+        <section id="view-timer" class="view-section hidden space-y-6 animate-fade-in">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Main Timer Card (7 cols) -->
+            <div class="lg:col-span-7 bento-card bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/[0.08] rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col items-center relative">
+
+              <!-- Top Row: Mode Switcher + Deep Focus Button -->
+              <div class="w-full flex flex-wrap items-center justify-between gap-3 mb-6">
+                <div class="inline-flex p-1 rounded-xl bg-paper-100 dark:bg-obsidian-850 border border-paper-200 dark:border-white/[0.07]">
+                  <button onclick="setTimerMode('pomodoro')" id="btnModePomo" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition-all">Pomodoro</button>
+                  <button onclick="setTimerMode('stopwatch')" id="btnModeStop" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition-all">Stopwatch</button>
+                </div>
+
+                <button onclick="enterDeepFocus()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-paper-100 hover:bg-neutral-900 hover:text-white dark:bg-obsidian-850 dark:hover:bg-white dark:hover:text-neutral-950 border border-paper-200 dark:border-white/10 transition-colors" title="Launch Fullscreen Distraction-Free Mode">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+                  Deep Focus
+                </button>
+              </div>
+
+              <!-- Dynamic Subject Selector -->
+              <div class="w-full max-w-lg mb-5">
+                <p class="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-center text-neutral-400 mb-2.5">Active Subject · Auto-Logged</p>
+                <div id="timerSubjectButtons" class="flex flex-wrap items-center justify-center gap-2"></div>
+              </div>
+
+              <!-- Pomodoro Presets -->
+              <div id="pomoPresets" class="flex flex-wrap items-center justify-center gap-2 mb-5">
+                <button onclick="setPomoPreset(25, 5)" class="px-3 py-1.5 rounded-lg font-mono text-xs font-semibold bg-paper-100 dark:bg-obsidian-850 hover:bg-indigo-500/15 hover:text-indigo-500 border border-paper-200 dark:border-white/[0.06] transition-colors">25 / 5</button>
+                <button onclick="setPomoPreset(50, 10)" class="px-3 py-1.5 rounded-lg font-mono text-xs font-semibold bg-paper-100 dark:bg-obsidian-850 hover:bg-indigo-500/15 hover:text-indigo-500 border border-paper-200 dark:border-white/[0.06] transition-colors">50 / 10</button>
+                <button onclick="setPomoPreset(90, 15)" class="px-3 py-1.5 rounded-lg font-mono text-xs font-semibold bg-paper-100 dark:bg-obsidian-850 hover:bg-indigo-500/15 hover:text-indigo-500 border border-paper-200 dark:border-white/[0.06] transition-colors">90 / 15</button>
+                <button onclick="openCustomPomoModal()" class="px-3 py-1.5 rounded-lg font-mono text-xs font-semibold bg-paper-100 dark:bg-obsidian-850 hover:bg-indigo-500/15 hover:text-indigo-500 border border-paper-200 dark:border-white/[0.06] transition-colors">Custom</button>
+                <button onclick="toggleTimerSound()" id="timerSoundBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-paper-100 dark:bg-obsidian-850 border border-paper-200 dark:border-white/[0.06] text-neutral-600 dark:text-neutral-300" title="Toggle Completion Chime">🔔 Chime On</button>
+              </div>
+
+              <!-- Precision Circular SVG Timer Display -->
+              <div class="relative w-60 h-60 sm:w-64 sm:h-64 flex items-center justify-center my-2">
+                <svg class="w-full h-full" viewBox="0 0 240 240">
+                  <circle cx="120" cy="120" r="106" stroke-width="6" fill="none" class="stroke-paper-200 dark:stroke-white/[0.08]" />
+                  <circle id="timerProgressRing" cx="120" cy="120" r="106" stroke-width="6" fill="none" stroke-linecap="round" class="stroke-indigo-500 progress-ring-circle" stroke-dasharray="666.02" stroke-dashoffset="0" />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+                  <span id="timerPhaseLabel" class="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-500 mb-1">Focus Session</span>
+                  <div id="timerDisplay" class="font-mono text-4xl sm:text-5xl font-bold tracking-tight text-neutral-900 dark:text-white tabular-nums">25:00</div>
+                  <span id="timerSubjectBadge" class="mt-2.5 text-xs font-semibold px-3 py-0.5 rounded-full bg-indigo-500/12 text-indigo-500 max-w-[165px] truncate">Subject</span>
+                </div>
+              </div>
+
+              <!-- Controls -->
+              <div class="flex flex-wrap items-center justify-center gap-3 mt-6">
+                <button id="timerStartPauseBtn" onclick="toggleTimer()" class="px-8 py-3 rounded-xl bg-neutral-900 dark:bg-white hover:opacity-90 text-white dark:text-neutral-950 font-bold text-sm shadow-md transition-all">
+                  Start Focus
+                </button>
+                <button onclick="resetTimer()" class="px-4 py-3 rounded-xl bg-paper-100 hover:bg-paper-200 dark:bg-obsidian-850 dark:hover:bg-obsidian-800 border border-paper-200 dark:border-white/10 text-neutral-700 dark:text-neutral-200 font-semibold text-sm transition-colors">
+                  Reset
+                </button>
+                <button onclick="finishAndLogSession()" class="px-4 py-3 rounded-xl bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 font-semibold text-sm transition-colors" title="End session early and log elapsed minutes">
+                  Save &amp; Log
+                </button>
+              </div>
+            </div>
+
+            <!-- Right Column (5 cols): Ambient Soundscape Mixer + Manual Log + Today's Log -->
+            <div class="lg:col-span-5 space-y-5">
+
+              <!-- Web Audio Ambient Focus Soundscape Mixer -->
+              <div class="bento-card bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/[0.08] rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center justify-between mb-3.5">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <h3 class="font-display text-sm font-bold text-neutral-900 dark:text-white">Focus Soundscape</h3>
+                      <span class="font-mono text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">Live Synth</span>
+                    </div>
+                    <p class="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">Layer gentle acoustic textures to block distractions</p>
+                  </div>
+                  <button onclick="stopAllAmbient()" class="font-mono text-[10px] font-bold text-neutral-400 hover:text-rose-500 transition-colors">MUTE ALL</button>
+                </div>
+
+                <div class="space-y-3">
+                  <!-- Soft Rain -->
+                  <div class="flex items-center gap-3 p-2.5 rounded-xl bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/[0.06]">
+                    <button id="btnAmbRain" onclick="toggleAmbientChannel('rain')" class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold bg-paper-200 dark:bg-obsidian-800 text-neutral-600 dark:text-neutral-300 transition-colors shrink-0">🌧</button>
+                    <div class="flex-1 min-w-0">
+                      <div class="flex justify-between text-xs font-medium mb-1">
+                        <span class="text-neutral-800 dark:text-neutral-200">Soft Rain</span>
+                        <span id="volLabelRain" class="font-mono text-[10px] text-neutral-400">OFF</span>
+                      </div>
+                      <input id="volRain" type="range" min="0" max="100" value="40" oninput="setAmbientVolume('rain', this.value)" class="w-full h-1 accent-indigo-500 cursor-pointer" />
+                    </div>
+                  </div>
+
+                  <!-- Deep Brown Noise -->
+                  <div class="flex items-center gap-3 p-2.5 rounded-xl bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/[0.06]">
+                    <button id="btnAmbBrown" onclick="toggleAmbientChannel('brown')" class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold bg-paper-200 dark:bg-obsidian-800 text-neutral-600 dark:text-neutral-300 transition-colors shrink-0">🌊</button>
+                    <div class="flex-1 min-w-0">
+                      <div class="flex justify-between text-xs font-medium mb-1">
+                        <span class="text-neutral-800 dark:text-neutral-200">Deep Brown Noise</span>
+                        <span id="volLabelBrown" class="font-mono text-[10px] text-neutral-400">OFF</span>
+                      </div>
+                      <input id="volBrown" type="range" min="0" max="100" value="45" oninput="setAmbientVolume('brown', this.value)" class="w-full h-1 accent-indigo-500 cursor-pointer" />
+                    </div>
+                  </div>
+
+                  <!-- Alpha Focus Drone -->
+                  <div class="flex items-center gap-3 p-2.5 rounded-xl bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/[0.06]">
+                    <button id="btnAmbAlpha" onclick="toggleAmbientChannel('alpha')" class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold bg-paper-200 dark:bg-obsidian-800 text-neutral-600 dark:text-neutral-300 transition-colors shrink-0">🎧</button>
+                    <div class="flex-1 min-w-0">
+                      <div class="flex justify-between text-xs font-medium mb-1">
+                        <span class="text-neutral-800 dark:text-neutral-200">Warm Focus Hum (40Hz)</span>
+                        <span id="volLabelAlpha" class="font-mono text-[10px] text-neutral-400">OFF</span>
+                      </div>
+                      <input id="volAlpha" type="range" min="0" max="100" value="35" oninput="setAmbientVolume('alpha', this.value)" class="w-full h-1 accent-indigo-500 cursor-pointer" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Manual Quick Log -->
+              <div class="bento-card bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/[0.08] rounded-2xl p-5 shadow-sm">
+                <h3 class="font-display text-sm font-bold text-neutral-900 dark:text-white mb-1">Manual Session Log</h3>
+                <p class="text-xs text-neutral-500 dark:text-neutral-400 mb-3">Studied offline or in class? Record minutes directly.</p>
+                <form onsubmit="addManualStudyLog(event)" class="flex flex-wrap gap-2">
+                  <select id="manualLogSub" class="px-3 py-2 rounded-xl text-xs font-medium bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-800 dark:text-neutral-200"></select>
+                  <input id="manualLogMins" type="number" min="1" max="600" required placeholder="Mins" class="w-20 px-3 py-2 rounded-xl text-xs font-mono bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white" />
+                  <button type="submit" class="flex-1 px-3 py-2 rounded-xl bg-neutral-900 dark:bg-white hover:opacity-90 text-white dark:text-neutral-950 text-xs font-bold transition-all">
+                    + Log Time
+                  </button>
+                </form>
+              </div>
+
+              <!-- Today's Logged Sessions -->
+              <div class="bento-card bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/[0.08] rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="font-display text-sm font-bold text-neutral-900 dark:text-white">Today's Study Log</h3>
+                  <span id="todayLogTotalBadge" class="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400">0m</span>
+                </div>
+                <div id="todaySessionsList" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ========================================================== -->
+        <!-- VIEW 4: MISTAKE & FORMULA VAULT + ACTIVE RECALL FLASHCARDS -->
+        <!-- ========================================================== -->
+        <section id="view-vault" class="view-section hidden space-y-6 animate-fade-in">
+          <!-- Controls Header -->
+          <div class="bento-card bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/[0.08] rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <h3 class="font-display text-lg font-bold text-neutral-900 dark:text-white">Notes, Formulas &amp; Recall Vault</h3>
+                <p class="text-xs text-neutral-500 dark:text-neutral-400">Capture high-yield formulas and mistakes, then drill them with Active Recall Flashcards.</p>
+              </div>
+              <div class="flex items-center gap-2 self-start md:self-auto">
+                <button onclick="openFlashcardModal()" class="px-4 py-2.5 rounded-xl bg-indigo-500/12 hover:bg-indigo-500/20 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400 text-xs font-bold transition-colors">
+                  ⚡ Flashcard Recall
+                </button>
+                <button onclick="openVaultModal()" class="px-4 py-2.5 rounded-xl bg-neutral-900 dark:bg-white hover:opacity-90 text-white dark:text-neutral-950 text-xs font-bold transition-all">
+                  + New Entry
+                </button>
+              </div>
+            </div>
+
+            <!-- Search & Dynamic Subject Filter -->
+            <div class="flex flex-col sm:flex-row gap-3">
+              <div class="relative flex-1">
+                <svg class="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <input id="vaultSearchInput" oninput="renderVault()" type="text" placeholder="Search formulas, notes, or mistakes..." class="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 text-neutral-900 dark:text-white" />
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap" id="vaultFilterPills"></div>
+            </div>
+          </div>
+
+          <!-- Vault Cards Grid -->
+          <div id="vaultGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- ========================================================== -->
+        <!-- VIEW 5: MOCK TEST & SCORE ANALYTICS                        -->
+        <!-- ========================================================== -->
+        <section id="view-tests" class="view-section hidden space-y-6 animate-fade-in">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Add Mock Test Form (4 cols) -->
+            <div class="lg:col-span-4 bento-card bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/[0.08] rounded-2xl p-5 shadow-sm self-start">
+              <h3 class="font-display text-base font-bold text-neutral-900 dark:text-white mb-1">Log Mock Test</h3>
+              <p class="text-xs text-neutral-500 dark:text-neutral-400 mb-4">Record subject-wise scores to chart your trajectory.</p>
+              <form id="testForm" onsubmit="addTestLog(event)" class="space-y-3">
+                <div>
+                  <label class="block font-mono text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">Test Name</label>
+                  <input id="testName" type="text" required placeholder="e.g., Full Syllabus Mock #1" class="w-full px-3.5 py-2 rounded-xl text-sm bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block font-mono text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">Date</label>
+                    <input id="testDate" type="date" required class="w-full px-3 py-2 rounded-xl text-sm bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block font-mono text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">Max / Subject</label>
+                    <input id="testMaxPerSub" type="number" min="10" max="500" value="100" required class="w-full px-3 py-2 rounded-xl text-sm font-mono bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white focus:outline-none" />
+                  </div>
+                </div>
+
+                <!-- Dynamic Subject Score Inputs -->
+                <div id="testSubjectInputs" class="grid grid-cols-2 gap-2.5"></div>
+
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-neutral-900 dark:bg-white hover:opacity-90 text-white dark:text-neutral-950 text-xs font-bold transition-all">
+                  Save Test Score
+                </button>
+              </form>
+            </div>
+
+            <!-- Score Trend Chart & History Table (8 cols) -->
+            <div class="lg:col-span-8 space-y-6">
+              <!-- Trend Chart -->
+              <div class="bento-card bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/[0.08] rounded-2xl p-5 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <div>
+                    <h3 class="font-display text-base font-bold text-neutral-900 dark:text-white">Score Trajectory</h3>
+                    <p class="text-xs text-neutral-500 dark:text-neutral-400">Total percentage &amp; subject curves across mock tests</p>
+                  </div>
+                  <div id="testChartLegend" class="flex items-center flex-wrap gap-3 text-[11px] font-medium text-neutral-500 dark:text-neutral-400"></div>
+                </div>
+                <div id="testTrendChart" class="w-full h-56"></div>
+              </div>
+
+              <!-- Test History Table -->
+              <div class="bento-card bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/[0.08] rounded-2xl p-5 shadow-sm">
+                <h3 class="font-display text-base font-bold text-neutral-900 dark:text-white mb-3">Test History</h3>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse">
+                    <thead id="testHistoryHead"></thead>
+                    <tbody id="testHistoryBody" class="divide-y divide-paper-200 dark:divide-white/[0.06] text-sm"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- ==================== MOBILE BOTTOM NAVIGATION ==================== -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-obsidian-900/95 glass-surface border-t border-paper-200 dark:border-white/[0.08] px-2 py-1.5 flex items-center justify-around" id="mobileNav">
+      <button data-view="dashboard" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 12a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1v-7z"/></svg>
+        <span>Home</span>
+      </button>
+      <button data-view="syllabus" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        <span>Syllabus</span>
+      </button>
+      <button data-view="timer" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span>Focus</span>
+      </button>
+      <button data-view="vault" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+        <span>Vault</span>
+      </button>
+      <button data-view="tests" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <span>Tests</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== REUSABLE MODAL OVERLAY ==================== -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-neutral-950/70 glass-surface flex items-center justify-center p-4 overflow-y-auto">
+    <div id="modalContent" class="w-full max-w-lg bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/15 rounded-2xl p-6 shadow-2xl animate-slide-up my-auto max-h-[90vh] overflow-y-auto"></div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toastContainer" class="fixed bottom-20 lg:bottom-6 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    /* =========================================================================
+       1. DESIGN TOKENS, PRESETS & STATE ARCHITECTURE
+       ========================================================================= */
+    const STORAGE_KEY = 'studyos_public_workspace_v2';
+
+    const COLOR_THEMES = {
+      blue: {
+        name: 'Cobalt',
+        hex: '#3b82f6',
+        bgSoft: 'bg-blue-500/12',
+        text: 'text-blue-600 dark:text-blue-400',
+        border: 'border-blue-500/25',
+        ring: 'stroke-blue-500',
+        bar: 'bg-blue-500',
+      },
+      emerald: {
+        name: 'Emerald',
+        hex: '#10b981',
+        bgSoft: 'bg-emerald-500/12',
+        text: 'text-emerald-600 dark:text-emerald-400',
+        border: 'border-emerald-500/25',
+        ring: 'stroke-emerald-500',
+        bar: 'bg-emerald-500',
+      },
+      amber: {
+        name: 'Amber',
+        hex: '#f59e0b',
+        bgSoft: 'bg-amber-500/12',
+        text: 'text-amber-600 dark:text-amber-400',
+        border: 'border-amber-500/25',
+        ring: 'stroke-amber-500',
+        bar: 'bg-amber-500',
+      },
+      violet: {
+        name: 'Violet',
+        hex: '#8b5cf6',
+        bgSoft: 'bg-violet-500/12',
+        text: 'text-violet-600 dark:text-violet-400',
+        border: 'border-violet-500/25',
+        ring: 'stroke-violet-500',
+        bar: 'bg-violet-500',
+      },
+      rose: {
+        name: 'Crimson',
+        hex: '#f43f5e',
+        bgSoft: 'bg-rose-500/12',
+        text: 'text-rose-600 dark:text-rose-400',
+        border: 'border-rose-500/25',
+        ring: 'stroke-rose-500',
+        bar: 'bg-rose-500',
+      },
+      cyan: {
+        name: 'Cyan',
+        hex: '#06b6d4',
+        bgSoft: 'bg-cyan-500/12',
+        text: 'text-cyan-600 dark:text-cyan-400',
+        border: 'border-cyan-500/25',
+        ring: 'stroke-cyan-500',
+        bar: 'bg-cyan-500',
+      },
+      indigo: {
+        name: 'Indigo',
+        hex: '#6366f1',
+        bgSoft: 'bg-indigo-500/12',
+        text: 'text-indigo-600 dark:text-indigo-400',
+        border: 'border-indigo-500/25',
+        ring: 'stroke-indigo-500',
+        bar: 'bg-indigo-500',
+      },
+      orange: {
+        name: 'Tangerine',
+        hex: '#f97316',
+        bgSoft: 'bg-orange-500/12',
+        text: 'text-orange-600 dark:text-orange-400',
+        border: 'border-orange-500/25',
+        ring: 'stroke-orange-500',
+        bar: 'bg-orange-500',
+      },
+    };
+
+    const STREAM_PRESETS = {
+      pcm: [
+        { name: 'Physics', color: 'blue' },
+        { name: 'Chemistry', color: 'emerald' },
+        { name: 'Mathematics', color: 'amber' },
+      ],
+      pcb: [
+        { name: 'Physics', color: 'blue' },
+        { name: 'Chemistry', color: 'emerald' },
+        { name: 'Biology', color: 'rose' },
+      ],
+      pcmb: [
+        { name: 'Physics', color: 'blue' },
+        { name: 'Chemistry', color: 'emerald' },
+        { name: 'Mathematics', color: 'amber' },
+        { name: 'Biology', color: 'rose' },
+      ],
+      commerce: [
+        { name: 'Accountancy', color: 'blue' },
+        { name: 'Economics', color: 'emerald' },
+        { name: 'Business Studies', color: 'amber' },
+        { name: 'Applied Maths', color: 'violet' },
+      ],
+      upsc: [
+        { name: 'Polity', color: 'blue' },
+        { name: 'History', color: 'amber' },
+        { name: 'Geography', color: 'emerald' },
+        { name: 'Economy', color: 'violet' },
+      ],
+      cs: [
+        { name: 'Algorithms & DS', color: 'blue' },
+        { name: 'Operating Systems', color: 'emerald' },
+        { name: 'DBMS', color: 'amber' },
+        { name: 'Computer Networks', color: 'cyan' },
+      ],
+    };
+
+    function getLocalDateStr(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getPastDateStr(daysAgo) {
+      const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
+      return getLocalDateStr(d);
+    }
+
+    function uid() {
+      return 'id_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getSubjectById(subId) {
+      const found = state.subjects.find((s) => s.id === subId);
+      if (found) return found;
+      return state.subjects[0] || { id: 'default', name: 'General', short: 'GN', color: 'blue' };
+    }
+
+    function getSubTheme(subOrId) {
+      const sub = typeof subOrId === 'string' ? getSubjectById(subOrId) : subOrId;
+      return COLOR_THEMES[sub?.color] || COLOR_THEMES.blue;
+    }
+
+    function createEmptyState() {
+      const future = new Date();
+      future.setDate(future.getDate() + 60);
+      future.setHours(9, 0, 0, 0);
+
+      return {
+        onboarded: false,
+        theme: 'dark',
+        profile: { name: '' },
+        exam: { name: '', date: future.toISOString().slice(0, 16) },
+        dailyGoalMinutes: 360,
+        streak: { count: 0, lastStudyDate: null },
+        subjects: [],
+        chapters: {},
+        tasks: [],
+        studyLogs: [],
+        vault: [],
+        tests: [],
+        scratchpad: '',
+      };
+    }
+
+    let state = loadState();
+    let currentView = 'dashboard';
+    let currentSyllabusTab = null;
+    let currentVaultFilter = 'all';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createEmptyState();
+        const parsed = JSON.parse(raw);
+        const base = createEmptyState();
+        return {
+          ...base,
+          ...parsed,
+          profile: { ...base.profile, ...(parsed.profile || {}) },
+          exam: { ...base.exam, ...(parsed.exam || {}) },
+          streak: { ...base.streak, ...(parsed.streak || {}) },
+        };
+      } catch (err) {
+        console.error('State load error:', err);
+        return createEmptyState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        showToast('Browser storage full. Export a JSON backup soon.', 'error');
+      }
+    }
+
+    /* =========================================================================
+       2. ONBOARDING WIZARD LOGIC
+       ========================================================================= */
+    let obStep = 1;
+    let obDraftSubjects = [];
+
+    function openOnboardingWizard() {
+      obStep = 1;
+      document.getElementById('obNameInput').value = state.profile.name || '';
+      const goalHrs = (state.dailyGoalMinutes || 360) / 60;
+      document.getElementById('obGoalSlider').value = goalHrs;
+      document.getElementById('obGoalLabel').textContent = `${goalHrs.toFixed(1)} hours / day`;
+
+      document.getElementById('obExamNameInput').value = state.exam.name || '';
+      if (!state.exam.date) {
+        const f = new Date();
+        f.setDate(f.getDate() + 60);
+        f.setHours(9, 0, 0, 0);
+        state.exam.date = f.toISOString().slice(0, 16);
+      }
+      document.getElementById('obExamDateInput').value = state.exam.date;
+
+      obDraftSubjects =
+        state.subjects.length > 0
+          ? state.subjects.map((s) => ({ name: s.name, color: s.color }))
+          : STREAM_PRESETS.pcm.map((s) => ({ ...s }));
+
+      renderObStep();
+      renderObSubjects();
+      document.getElementById('onboardingOverlay').classList.remove('hidden');
+    }
+
+    function pickExamPreset(name) {
+      document.getElementById('obExamNameInput').value = name;
+      if (name.includes('JEE')) applyStreamPreset('pcm');
+      else if (name.includes('NEET')) applyStreamPreset('pcb');
+      else if (name.includes('UPSC')) applyStreamPreset('upsc');
+      else if (name.includes('GATE')) applyStreamPreset('cs');
+    }
+
+    function applyStreamPreset(key) {
+      const preset = STREAM_PRESETS[key];
+      if (!preset) return;
+      obDraftSubjects = preset.map((s) => ({ ...s }));
+      renderObSubjects();
+    }
+
+    function addObSubject() {
+      const nameInput = document.getElementById('obNewSubName');
+      const colorInput = document.getElementById('obNewSubColor');
+      const name = nameInput.value.trim();
+      if (!name) return;
+      if (obDraftSubjects.length >= 10) {
+        showObError('You can add up to 10 subjects.');
+        return;
+      }
+      obDraftSubjects.push({ name, color: colorInput.value });
+      nameInput.value = '';
+      clearObError();
+      renderObSubjects();
+    }
+
+    function removeObSubject(idx) {
+      obDraftSubjects.splice(idx, 1);
+      renderObSubjects();
+    }
+
+    function renderObSubjects() {
+      const list = document.getElementById('obSubjectList');
+      if (obDraftSubjects.length === 0) {
+        list.innerHTML = `<span class="text-xs text-neutral-400">No subjects selected yet. Choose a preset or add your own below.</span>`;
+        return;
+      }
+      list.innerHTML = obDraftSubjects
+        .map((s, idx) => {
+          const th = COLOR_THEMES[s.color] || COLOR_THEMES.blue;
+          return `
+            <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border ${th.bgSoft} ${th.border} ${th.text}">
+              <span class="w-2 h-2 rounded-full ${th.bar}"></span>
+              ${escapeHtml(s.name)}
+              <button type="button" onclick="removeObSubject(${idx})" class="hover:text-rose-500 ml-0.5">✕</button>
+            </span>
+          `;
+        })
+        .join('');
+    }
+
+    function showObError(msg) {
+      const el = document.getElementById('obErrorMsg');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function clearObError() {
+      document.getElementById('obErrorMsg').classList.add('hidden');
+    }
+
+    function renderObStep() {
+      clearObError();
+      document.getElementById('obStepCounter').textContent = `0${obStep} / 03`;
+      [1, 2, 3].forEach((n) => {
+        document.getElementById(`obStep${n}`).classList.toggle('hidden', n !== obStep);
+        const prog = document.getElementById(`obProg${n}`);
+        prog.className = n <= obStep ? 'h-1 rounded-full bg-neutral-900 dark:bg-white transition-all' : 'h-1 rounded-full bg-paper-200 dark:bg-white/10 transition-all';
+      });
+      document.getElementById('obBackBtn').classList.toggle('invisible', obStep === 1);
+      document.getElementById('obNextBtn').textContent = obStep === 3 ? 'Launch Workspace →' : 'Continue →';
+    }
+
+    function obPrevStep() {
+      if (obStep > 1) {
+        obStep -= 1;
+        renderObStep();
+      }
+    }
+
+    function obNextStep() {
+      clearObError();
+      if (obStep === 1) {
+        const name = document.getElementById('obNameInput').value.trim();
+        if (!name) {
+          showObError('Please enter your name so we can personalize your workspace.');
+          return;
+        }
+        obStep = 2;
+        renderObStep();
+      } else if (obStep === 2) {
+        const examName = document.getElementById('obExamNameInput').value.trim();
+        const examDate = document.getElementById('obExamDateInput').value;
+        if (!examName) {
+          showObError('Please enter your target exam name (or pick a preset above).');
+          return;
+        }
+        if (!examDate) {
+          showObError('Please choose your target exam date.');
+          return;
+        }
+        obStep = 3;
+        renderObStep();
+      } else if (obStep === 3) {
+        if (obDraftSubjects.length === 0) {
+          showObError('Please add at least 1 subject to track.');
+          return;
+        }
+        completeOnboarding();
+      }
+    }
+
+    function completeOnboarding() {
+      const name = document.getElementById('obNameInput').value.trim();
+      const goalHrs = parseFloat(document.getElementById('obGoalSlider').value) || 6;
+      const examName = document.getElementById('obExamNameInput').value.trim();
+      const examDate = document.getElementById('obExamDateInput').value;
+      const includeStarter = document.getElementById('obStarterDataCheck').checked;
+
+      state = createEmptyState();
+      state.onboarded = true;
+      state.profile.name = name;
+      state.dailyGoalMinutes = Math.round(goalHrs * 60);
+      state.exam.name = examName;
+      state.exam.date = examDate;
+
+      state.subjects = obDraftSubjects.map((s) => ({
+        id: uid(),
+        name: s.name,
+        short: s.name.slice(0, 2).toUpperCase(),
+        color: s.color,
+      }));
+
+      state.subjects.forEach((sub) => {
+        state.chapters[sub.id] = includeStarter
+          ? [
+              { id: uid(), name: `${sub.name} — Core Fundamentals`, theory: true, notes: true, pyqs: true, revised: false },
+              { id: uid(), name: `${sub.name} — High-Weightage Unit 1`, theory: true, notes: false, pyqs: false, revised: false },
+              { id: uid(), name: `${sub.name} — Problem Solving Drill`, theory: false, notes: false, pyqs: false, revised: false },
+            ]
+          : [];
+      });
+
+      if (includeStarter && state.subjects.length > 0) {
+        const firstSub = state.subjects[0];
+        const secondSub = state.subjects[1] || firstSub;
+        state.tasks = [
+          { id: uid(), text: `Complete 1st 50-minute focus block in ${firstSub.name}`, subject: firstSub.id, priority: 'high', done: false },
+          { id: uid(), text: `Review active recall flashcards in Vault`, subject: secondSub.id, priority: 'medium', done: false },
+        ];
+        state.vault = [
+          {
+            id: uid(),
+            title: 'Active Recall Rule (Feynman Method)',
+            subject: firstSub.id,
+            tag: 'Concept',
+            content: 'After solving a problem set, write down every mistake you made in your own words. Use the Flashcard Recall button above to test yourself before every mock test.',
+            createdAt: getLocalDateStr(),
+          },
+          {
+            id: uid(),
+            title: 'High-Yield Error Checklist',
+            subject: secondSub.id,
+            tag: 'Mistake',
+            content: '1. Double-check units & sign conventions.\n2. Read "NOT / INCORRECT" keywords carefully.\n3. Eliminate 2 options before guessing.',
+            createdAt: getLocalDateStr(),
+          },
+        ];
+        // Add light realistic recent study sessions so charts & heatmap shine immediately
+        [3, 2, 1].forEach((dAgo, i) => {
+          state.studyLogs.push({
+            id: uid(),
+            date: getPastDateStr(dAgo),
+            subject: state.subjects[i % state.subjects.length].id,
+            minutes: 90 + i * 35,
+            mode: 'pomodoro',
+          });
+        });
+      }
+
+      saveState();
+      document.getElementById('onboardingOverlay').classList.add('hidden');
+      syncDynamicSubjectsUI();
+      updateHeaderProfileAndStreak();
+      updateExamCountdown();
+      switchView('dashboard');
+      showToast(`Welcome aboard, ${name}. Your StudyOS is ready.`);
+    }
+
+    /* =========================================================================
+       3. THEME, NAVIGATION, COMMAND PALETTE, TOAST & MODAL UTILITIES
+       ========================================================================= */
+    function applyTheme() {
+      const isDark = state.theme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+
+      const icon = isDark ? '🌙' : '☀️';
+      const label = isDark ? 'Obsidian Dark' : 'Warm Paper';
+      const sideIcon = document.getElementById('themeIconSidebar');
+      const sideLabel = document.getElementById('themeLabelSidebar');
+      const mobIcon = document.getElementById('themeIconMobile');
+      if (sideIcon) sideIcon.textContent = icon;
+      if (sideLabel) sideLabel.textContent = label;
+      if (mobIcon) mobIcon.textContent = icon;
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+      if (state.onboarded) {
+        renderWeeklyBarChart();
+        renderTestTrendChart();
+      }
+    }
+
+    function switchView(viewName) {
+      currentView = viewName;
+      document.querySelectorAll('.view-section').forEach((sec) => {
+        sec.classList.toggle('hidden', sec.id !== `view-${viewName}`);
+      });
+
+      document.querySelectorAll('#desktopNav .nav-btn').forEach((btn) => {
+        const active = btn.dataset.view === viewName;
+        btn.className = active
+          ? 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 shadow-sm transition-all'
+          : 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-neutral-600 dark:text-neutral-400 hover:bg-paper-100 dark:hover:bg-obsidian-850 hover:text-neutral-900 dark:hover:text-neutral-100 transition-all';
+      });
+
+      document.querySelectorAll('#mobileNav .mobile-nav-btn').forEach((btn) => {
+        const active = btn.dataset.view === viewName;
+        btn.className = active
+          ? 'mobile-nav-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-bold text-neutral-900 dark:text-white bg-paper-100 dark:bg-obsidian-800'
+          : 'mobile-nav-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-medium text-neutral-500 dark:text-neutral-400';
+      });
+
+      if (!state.onboarded) return;
+      if (viewName === 'dashboard') renderDashboard();
+      if (viewName === 'syllabus') renderSyllabus();
+      if (viewName === 'timer') {
+        updateTimerUI();
+        renderTodaySessions();
+      }
+      if (viewName === 'vault') renderVault();
+      if (viewName === 'tests') renderTests();
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors =
+        type === 'error'
+          ? 'bg-rose-600 text-white'
+          : type === 'info'
+          ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-950'
+          : 'bg-emerald-600 text-white';
+
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-xl ${colors} animate-slide-up flex items-center gap-2`;
+      el.textContent = message;
+      container.appendChild(el);
+
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2700);
+    }
+
+    function openModal(htmlContent) {
+      const backdrop = document.getElementById('modalBackdrop');
+      document.getElementById('modalContent').innerHTML = htmlContent;
+      backdrop.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.add('hidden');
+    }
+
+    document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modalBackdrop') closeModal();
+    });
+
+    // Command Palette (Ctrl/Cmd + K)
+    const CMD_ACTIONS = [
+      { label: 'Go to Overview Dashboard', hint: '01', run: () => switchView('dashboard') },
+      { label: 'Go to Syllabus Tracker', hint: '02', run: () => switchView('syllabus') },
+      { label: 'Go to Focus Studio', hint: '03', run: () => switchView('timer') },
+      { label: 'Go to Notes & Recall Vault', hint: '04', run: () => switchView('vault') },
+      { label: 'Go to Test Analytics', hint: '05', run: () => switchView('tests') },
+      { label: 'Launch Deep Focus Fullscreen', hint: 'FOCUS', run: () => { switchView('timer'); enterDeepFocus(); } },
+      { label: 'Start Active Recall Flashcards', hint: 'RECALL', run: () => { switchView('vault'); openFlashcardModal(); } },
+      { label: 'Toggle Light / Dark Theme', hint: 'THEME', run: () => toggleTheme() },
+      { label: 'Customize Workspace & Subjects', hint: 'SETUP', run: () => openSettingsModal() },
+      { label: 'Export Workspace Backup (JSON)', hint: 'BACKUP', run: () => exportData() },
+    ];
+
+    function openCmdPalette() {
+      if (!state.onboarded) return;
+      document.getElementById('cmdPaletteBackdrop').classList.remove('hidden');
+      const inp = document.getElementById('cmdSearchInput');
+      inp.value = '';
+      renderCmdList();
+      setTimeout(() => inp.focus(), 30);
+    }
+
+    function closeCmdPalette() {
+      document.getElementById('cmdPaletteBackdrop').classList.add('hidden');
+    }
+
+    document.getElementById('cmdPaletteBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'cmdPaletteBackdrop') closeCmdPalette();
+    });
+
+    function renderCmdList() {
+      const q = (document.getElementById('cmdSearchInput').value || '').toLowerCase().trim();
+      const filtered = CMD_ACTIONS.filter((a) => !q || a.label.toLowerCase().includes(q) || a.hint.toLowerCase().includes(q));
+      const list = document.getElementById('cmdList');
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="py-6 text-center text-xs text-neutral-400">No matching commands.</div>`;
+        return;
+      }
+      list.innerHTML = filtered
+        .map((a, idx) => `
+          <button onclick="executeCmd(${CMD_ACTIONS.indexOf(a)})" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-left text-xs sm:text-sm font-medium text-neutral-800 dark:text-neutral-200 hover:bg-paper-100 dark:hover:bg-obsidian-800 transition-colors">
+            <span>${escapeHtml(a.label)}</span>
+            <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-paper-100 dark:bg-obsidian-850 text-neutral-500">${a.hint}</span>
+          </button>
+        `)
+        .join('');
+    }
+
+    function executeCmd(index) {
+      closeCmdPalette();
+      const act = CMD_ACTIONS[index];
+      if (act) act.run();
+    }
+
+    /* =========================================================================
+       4. DYNAMIC SUBJECT SYNC & SETTINGS / CUSTOMIZATION MODAL
+       ========================================================================= */
+    function syncDynamicSubjectsUI() {
+      if (state.subjects.length === 0) return;
+
+      if (!state.subjects.some((s) => s.id === currentSyllabusTab)) {
+        currentSyllabusTab = state.subjects[0].id;
+      }
+      if (!state.subjects.some((s) => s.id === timer.subject)) {
+        timer.subject = state.subjects[0].id;
+      }
+      if (currentVaultFilter !== 'all' && !state.subjects.some((s) => s.id === currentVaultFilter)) {
+        currentVaultFilter = 'all';
+      }
+
+      document.getElementById('sidebarSubSubtitle').textContent = state.subjects.map((s) => s.name).join(' · ');
+
+      const optionsHtml = state.subjects
+        .map((s) => `<option value="${s.id}">${escapeHtml(s.name)}</option>`)
+        .join('');
+      const taskSel = document.getElementById('taskSubject');
+      const manualSel = document.getElementById('manualLogSub');
+      if (taskSel) taskSel.innerHTML = optionsHtml;
+      if (manualSel) manualSel.innerHTML = optionsHtml;
+
+      const testInputs = document.getElementById('testSubjectInputs');
+      if (testInputs) {
+        testInputs.innerHTML = state.subjects
+          .map((s) => {
+            const th = getSubTheme(s);
+            return `
+              <div>
+                <label class="block text-xs font-semibold ${th.text} mb-1 truncate">${escapeHtml(s.name)}</label>
+                <input data-test-sub="${s.id}" type="number" step="0.5" required placeholder="0" class="w-full px-3 py-2 rounded-xl text-sm font-mono bg-paper-50 dark:bg-obsidian-850 border ${th.border} text-neutral-900 dark:text-white focus:outline-none" />
+              </div>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    function openSettingsModal() {
+      const colorOptions = Object.entries(COLOR_THEMES)
+        .map(([k, v]) => `<option value="${k}">${v.name}</option>`)
+        .join('');
+
+      const subjectRows = state.subjects
+        .map((s) => {
+          const th = getSubTheme(s);
+          return `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/[0.08]">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0 ${th.bar}"></span>
+                <span class="text-xs font-bold text-neutral-800 dark:text-neutral-100 truncate">${escapeHtml(s.name)}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <select onchange="changeSubjectColor('${s.id}', this.value)" class="px-2 py-1 rounded-lg text-[11px] bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/10 text-neutral-700 dark:text-neutral-300">
+                  ${Object.entries(COLOR_THEMES)
+                    .map(([k, v]) => `<option value="${k}" ${s.color === k ? 'selected' : ''}>${v.name}</option>`)
+                    .join('')}
+                </select>
+                ${
+                  state.subjects.length > 1
+                    ? `<button type="button" onclick="removeSubjectFromSettings('${s.id}')" class="p-1 text-neutral-400 hover:text-rose-500" title="Remove subject">✕</button>`
+                    : ''
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="font-display text-base font-bold text-neutral-900 dark:text-white">Workspace &amp; Subjects</h3>
+            <p class="text-xs text-neutral-500 dark:text-neutral-400">Update your identity, milestone, or curriculum anytime</p>
+          </div>
+          <button onclick="closeModal()" class="text-neutral-400 hover:text-neutral-200">✕</button>
+        </div>
+
+        <form onsubmit="saveProfileSettings(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-mono text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">Your Name</label>
+              <input id="setUserName" type="text" required value="${escapeHtml(state.profile.name)}" class="w-full px-3 py-2 rounded-xl text-sm bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white" />
+            </div>
+            <div>
+              <label class="block font-mono text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">Daily Goal (hrs)</label>
+              <input id="setGoalHrs" type="number" step="0.5" min="0.5" max="18" required value="${(state.dailyGoalMinutes / 60).toFixed(1)}" class="w-full px-3 py-2 rounded-xl text-sm font-mono bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-mono text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">Target Exam</label>
+              <input id="setExamName" type="text" required value="${escapeHtml(state.exam.name)}" class="w-full px-3 py-2 rounded-xl text-sm bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white" />
+            </div>
+            <div>
+              <label class="block font-mono text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">Exam Date &amp; Time</label>
+              <input id="setExamDate" type="datetime-local" required value="${escapeHtml(state.exam.date)}" class="w-full px-3 py-2 rounded-xl text-sm bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white" />
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-neutral-900 dark:bg-white hover:opacity-90 text-white dark:text-neutral-950 text-xs font-bold transition-all">
+            Save Workspace Settings
+          </button>
+        </form>
+
+        <div class="mt-5 pt-5 border-t border-paper-200 dark:border-white/10 space-y-3">
+          <h4 class="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-500 dark:text-neutral-400">Subjects</h4>
+          <div class="space-y-2 max-h-44 overflow-y-auto pr-1">${subjectRows}</div>
+          <div class="flex gap-2">
+            <input id="setNewSubName" type="text" placeholder="New subject name..." class="flex-1 px-3 py-2 rounded-xl text-xs bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white" />
+            <select id="setNewSubColor" class="px-2.5 py-2 rounded-xl text-xs bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-800 dark:text-neutral-200">${colorOptions}</select>
+            <button type="button" onclick="addSubjectFromSettings()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold shrink-0">+ Add</button>
+          </div>
+        </div>
+
+        <div class="mt-5 pt-4 border-t border-paper-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex gap-2">
+            <button type="button" onclick="exportData()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-paper-100 dark:bg-obsidian-800 text-neutral-700 dark:text-neutral-200">Export JSON</button>
+            <label class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-paper-100 dark:bg-obsidian-800 text-neutral-700 dark:text-neutral-200 cursor-pointer">
+              Import JSON
+              <input type="file" accept=".json" onchange="importData(event)" class="hidden" />
+            </label>
+          </div>
+          <button type="button" onclick="openResetConfirmModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/12 hover:bg-rose-500/20 text-rose-500 transition-colors">
+            Reset / Setup Wizard
+          </button>
+        </div>
+      `);
+    }
+
+    function saveProfileSettings(e) {
+      e.preventDefault();
+      state.profile.name = document.getElementById('setUserName').value.trim() || 'Student';
+      state.dailyGoalMinutes = Math.round((parseFloat(document.getElementById('setGoalHrs').value) || 6) * 60);
+      state.exam.name = document.getElementById('setExamName').value.trim() || 'Target Exam';
+      state.exam.date = document.getElementById('setExamDate').value;
+      saveState();
+      updateHeaderProfileAndStreak();
+      updateExamCountdown();
+      switchView(currentView);
+      closeModal();
+      showToast('Settings saved');
+    }
+
+    function addSubjectFromSettings() {
+      const name = document.getElementById('setNewSubName').value.trim();
+      const color = document.getElementById('setNewSubColor').value;
+      if (!name) return;
+      if (state.subjects.length >= 10) {
+        showToast('Maximum 10 subjects supported', 'error');
+        return;
+      }
+      const newSub = { id: uid(), name, short: name.slice(0, 2).toUpperCase(), color };
+      state.subjects.push(newSub);
+      state.chapters[newSub.id] = [];
+      saveState();
+      syncDynamicSubjectsUI();
+      switchView(currentView);
+      openSettingsModal();
+      showToast(`Added ${name}`);
+    }
+
+    function changeSubjectColor(subId, newColor) {
+      const sub = state.subjects.find((s) => s.id === subId);
+      if (sub) {
+        sub.color = newColor;
+        saveState();
+        syncDynamicSubjectsUI();
+        switchView(currentView);
+        openSettingsModal();
+      }
+    }
+
+    function removeSubjectFromSettings(subId) {
+      if (state.subjects.length <= 1) {
+        showToast('At least one subject is required.', 'error');
+        return;
+      }
+      state.subjects = state.subjects.filter((s) => s.id !== subId);
+      delete state.chapters[subId];
+      saveState();
+      syncDynamicSubjectsUI();
+      switchView(currentView);
+      openSettingsModal();
+      showToast('Subject removed', 'info');
+    }
+
+    function openResetConfirmModal() {
+      openModal(`
+        <h3 class="font-display text-base font-bold text-neutral-900 dark:text-white mb-2">Start Fresh with Setup Wizard?</h3>
+        <p class="text-xs text-neutral-500 dark:text-neutral-400 mb-5">This clears your current workspace data and re-opens the setup wizard. Export a JSON backup first if you want to keep your progress.</p>
+        <div class="flex justify-end gap-2">
+          <button onclick="openSettingsModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-paper-100 dark:bg-obsidian-800 text-neutral-700 dark:text-neutral-200">Cancel</button>
+          <button onclick="confirmResetApp()" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white">Yes, Reset Workspace</button>
+        </div>
+      `);
+    }
+
+    function confirmResetApp() {
+      stopAllAmbient();
+      localStorage.removeItem(STORAGE_KEY);
+      state = createEmptyState();
+      closeModal();
+      openOnboardingWizard();
+    }
+
+    /* =========================================================================
+       5. HEADER: GREETING, STREAK, PACING INSIGHT & EXAM COUNTDOWN
+       ========================================================================= */
+    function updateHeaderProfileAndStreak() {
+      const hour = new Date().getHours();
+      const salutation = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+      const name = state.profile.name ? `, ${state.profile.name}` : '';
+      document.getElementById('greetingTitle').textContent = `${salutation}${name}`;
+
+      const now = new Date();
+      document.getElementById('currentDateDisplay').textContent = now.toLocaleDateString('en-IN', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      });
+
+      const today = getLocalDateStr();
+      const yesterday = getPastDateStr(1);
+      const todayMins = getMinutesForDate(today);
+
+      if (todayMins > 0 && state.streak.lastStudyDate !== today) {
+        state.streak.count = state.streak.lastStudyDate === yesterday ? state.streak.count + 1 : 1;
+        state.streak.lastStudyDate = today;
+        saveState();
+      } else if (state.streak.lastStudyDate && state.streak.lastStudyDate !== today && state.streak.lastStudyDate !== yesterday) {
+        state.streak.count = 0;
+        saveState();
+      }
+
+      document.getElementById('streakCount').textContent = state.streak.count;
+      updatePacingInsight();
+    }
+
+    function updatePacingInsight() {
+      const el = document.getElementById('pacingInsightBadge');
+      if (!el) return;
+      let totalChapters = 0;
+      let unfinishedChapters = 0;
+      state.subjects.forEach((s) => {
+        const list = state.chapters[s.id] || [];
+        totalChapters += list.length;
+        unfinishedChapters += list.filter((c) => !(c.theory && c.notes && c.pyqs && c.revised)).length;
+      });
+
+      const target = new Date(state.exam.date).getTime();
+      const daysLeft = Math.max(1, Math.ceil((target - Date.now()) / (1000 * 60 * 60 * 24)));
+
+      if (totalChapters === 0) {
+        el.textContent = 'Add chapters in Syllabus to see pacing insights';
+      } else if (unfinishedChapters === 0) {
+        el.textContent = 'All syllabus chapters fully mastered';
+      } else {
+        const pace = (unfinishedChapters / Math.max(1, daysLeft / 7)).toFixed(1);
+        el.textContent = `${unfinishedChapters} chapters remaining · ~${pace}/wk pace`;
+      }
+    }
+
+    function updateExamCountdown() {
+      const titleEl = document.getElementById('examTitleDisplay');
+      const countEl = document.getElementById('examCountdownDisplay');
+      titleEl.textContent = state.exam.name || 'Target Exam';
+
+      const target = new Date(state.exam.date).getTime();
+      const diff = target - Date.now();
+
+      if (isNaN(target)) {
+        countEl.textContent = 'Set Exam Date';
+        return;
+      }
+      if (diff <= 0) {
+        countEl.textContent = 'Exam Day · Give it your best';
+        return;
+      }
+
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((diff / (1000 * 60)) % 60);
+      const secs = Math.floor((diff / 1000) % 60);
+
+      countEl.textContent = `${days}d ${String(hours).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`;
+    }
+
+    function openExamModal() {
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-display text-base font-bold text-neutral-900 dark:text-white">Edit Target Milestone</h3>
+          <button onclick="closeModal()" class="text-neutral-400 hover:text-neutral-200">✕</button>
+        </div>
+        <form onsubmit="saveExamSettings(event)" class="space-y-4">
+          <div>
+            <label class="block font-mono text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">Exam Name</label>
+            <input id="modalExamName" type="text" required value="${escapeHtml(state.exam.name)}" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white" />
+          </div>
+          <div>
+            <label class="block font-mono text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">Exam Date &amp; Time</label>
+            <input id="modalExamDate" type="datetime-local" required value="${escapeHtml(state.exam.date)}" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-paper-100 dark:bg-obsidian-800 text-neutral-600 dark:text-neutral-300">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-neutral-900 dark:bg-white text-white dark:text-neutral-950">Save Target</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveExamSettings(e) {
+      e.preventDefault();
+      state.exam.name = document.getElementById('modalExamName').value.trim();
+      state.exam.date = document.getElementById('modalExamDate').value;
+      saveState();
+      updateExamCountdown();
+      updatePacingInsight();
+      closeModal();
+      showToast('Exam countdown updated');
+    }
+
+    function openGoalModal() {
+      const currentHrs = (state.dailyGoalMinutes / 60).toFixed(1);
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-display text-base font-bold text-neutral-900 dark:text-white">Daily Study Goal</h3>
+          <button onclick="closeModal()" class="text-neutral-400 hover:text-neutral-200">✕</button>
+        </div>
+        <form onsubmit="saveGoalSettings(event)" class="space-y-4">
+          <div>
+            <label class="block font-mono text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">Target Hours per Day</label>
+            <input id="modalGoalHours" type="number" step="0.5" min="0.5" max="18" required value="${currentHrs}" class="w-full px-3.5 py-2.5 rounded-xl text-sm font-mono bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-paper-100 dark:bg-obsidian-800 text-neutral-600 dark:text-neutral-300">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-neutral-900 dark:bg-white text-white dark:text-neutral-950">Update Goal</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveGoalSettings(e) {
+      e.preventDefault();
+      const hrs = parseFloat(document.getElementById('modalGoalHours').value);
+      if (hrs > 0) {
+        state.dailyGoalMinutes = Math.round(hrs * 60);
+        saveState();
+        renderDashboard();
+        closeModal();
+        showToast(`Daily goal set to ${hrs} hours`);
+      }
+    }
+
+    /* =========================================================================
+       6. DASHBOARD: KPIs, 84-DAY HEATMAP, TASKS, SCRATCHPAD & ANALYTICS
+       ========================================================================= */
+    function getMinutesForDate(dateStr, subjectId = null) {
+      return state.studyLogs
+        .filter((l) => l.date === dateStr && (!subjectId || l.subject === subjectId))
+        .reduce((sum, l) => sum + Number(l.minutes || 0), 0);
+    }
+
+    function calcChaptersPct(arr) {
+      if (!arr || arr.length === 0) return 0;
+      const totalChecks = arr.length * 4;
+      const doneChecks = arr.reduce(
+        (sum, c) => sum + (c.theory ? 1 : 0) + (c.notes ? 1 : 0) + (c.pyqs ? 1 : 0) + (c.revised ? 1 : 0),
+        0
+      );
+      return Math.round((doneChecks / totalChecks) * 100);
+    }
+
+    function getSyllabusStats() {
+      const perSubject = {};
+      let all = [];
+      state.subjects.forEach((s) => {
+        const list = state.chapters[s.id] || [];
+        perSubject[s.id] = calcChaptersPct(list);
+        all = all.concat(list);
+      });
+      return { perSubject, overall: calcChaptersPct(all) };
+    }
+
+    function getTestTotal(t) {
+      const scores = t.scores || {};
+      const keys = Object.keys(scores);
+      const total = keys.reduce((sum, k) => sum + Number(scores[k] || 0), 0);
+      const maxTotal = Number(t.maxPerSubject || 100) * Math.max(1, keys.length);
+      return { total, maxTotal, pct: Math.round((total / maxTotal) * 100) };
+    }
+
+    let scratchpadTimeout = null;
+    function saveScratchpad() {
+      const val = document.getElementById('dailyScratchpad').value;
+      state.scratchpad = val;
+      saveState();
+      const ind = document.getElementById('scratchpadSavedIndicator');
+      if (ind) {
+        ind.style.opacity = '1';
+        clearTimeout(scratchpadTimeout);
+        scratchpadTimeout = setTimeout(() => (ind.style.opacity = '0'), 1300);
+      }
+    }
+
+    function renderConsistencyHeatmap() {
+      const container = document.getElementById('consistencyHeatmap');
+      const totalDays = 84; // 12 weeks x 7 days
+      const goal = state.dailyGoalMinutes || 360;
+      let activeDays = 0;
+      let totalMins84 = 0;
+
+      // Build 12 columns of 7 days
+      let colsHtml = '';
+      for (let w = 11; w >= 0; w--) {
+        let cellsHtml = '';
+        for (let d = 6; d >= 0; d--) {
+          const daysAgo = w * 7 + d;
+          const dateStr = getPastDateStr(daysAgo);
+          const mins = getMinutesForDate(dateStr);
+          if (mins > 0) activeDays += 1;
+          totalMins84 += mins;
+
+          let levelClass = 'bg-paper-200/80 dark:bg-white/[0.06]';
+          if (mins > 0) {
+            const ratio = mins / goal;
+            if (ratio >= 0.95) levelClass = 'bg-emerald-500';
+            else if (ratio >= 0.6) levelClass = 'bg-emerald-500/80';
+            else if (ratio >= 0.3) levelClass = 'bg-emerald-500/55';
+            else levelClass = 'bg-emerald-500/30';
+          }
+
+          const isToday = daysAgo === 0 ? 'ring-1 ring-neutral-900 dark:ring-white' : '';
+          cellsHtml += `<div class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-[4px] ${levelClass} ${isToday} transition-transform hover:scale-125 cursor-default" title="${dateStr}: ${(mins / 60).toFixed(1)}h (${mins}m)"></div>`;
+        }
+        colsHtml += `<div class="flex flex-col gap-1.5">${cellsHtml}</div>`;
+      }
+
+      document.getElementById('heatmapSummaryText').textContent =
+        `${activeDays} active days · ${(totalMins84 / 60).toFixed(1)} total hours in the last 12 weeks`;
+
+      container.innerHTML = `<div class="inline-flex gap-1.5 min-w-max">${colsHtml}</div>`;
+    }
+
+    function renderDashboard() {
+      // 1. Daily Goal Ring
+      const todayMins = getMinutesForDate(getLocalDateStr());
+      const goalMins = state.dailyGoalMinutes || 360;
+      const pct = Math.min(100, Math.round((todayMins / goalMins) * 100));
+      const circ = 2 * Math.PI * 26;
+      document.getElementById('dashTodayHours').textContent = `${(todayMins / 60).toFixed(1)}h`;
+      document.getElementById('dashGoalTargetText').textContent = `of ${(goalMins / 60).toFixed(1)}h target`;
+      document.getElementById('dashGoalPct').textContent = `${pct}%`;
+      document.getElementById('dashGoalRing').style.strokeDashoffset = circ - (pct / 100) * circ;
+
+      // 2. Overall Syllabus KPI
+      const syl = getSyllabusStats();
+      document.getElementById('dashSyllabusPct').textContent = `${syl.overall}%`;
+      document.getElementById('dashSyllabusBar').style.width = `${syl.overall}%`;
+      document.getElementById('dashSubMiniPcts').innerHTML = state.subjects
+        .map((s) => {
+          const th = getSubTheme(s);
+          return `<span class="${th.text}">${escapeHtml(s.short)}: <b>${syl.perSubject[s.id] || 0}%</b></span>`;
+        })
+        .join('');
+
+      // 3. Weekly Hours KPI
+      let weeklyMins = 0;
+      for (let i = 0; i < 7; i++) weeklyMins += getMinutesForDate(getPastDateStr(i));
+      document.getElementById('dashWeeklyHours').textContent = `${(weeklyMins / 60).toFixed(1)}h`;
+      document.getElementById('dashWeeklyAvg').textContent = `Avg ${(weeklyMins / 60 / 7).toFixed(1)}h / day`;
+
+      // 4. Latest Mock KPI
+      const sortedTests = [...state.tests].sort((a, b) => a.date.localeCompare(b.date));
+      const latest = sortedTests[sortedTests.length - 1];
+      if (latest) {
+        const { total, maxTotal, pct: tPct } = getTestTotal(latest);
+        document.getElementById('dashLatestScore').textContent = `${total}/${maxTotal}`;
+        document.getElementById('dashLatestTestName').textContent = `${latest.name} (${tPct}%)`;
+      } else {
+        document.getElementById('dashLatestScore').textContent = '--';
+        document.getElementById('dashLatestTestName').textContent = 'No tests logged yet';
+      }
+
+      // 5. Scratchpad
+      const sp = document.getElementById('dailyScratchpad');
+      if (sp && sp.value !== (state.scratchpad || '')) {
+        sp.value = state.scratchpad || '';
+      }
+
+      renderConsistencyHeatmap();
+      renderTasks();
+      renderWeeklyBarChart();
+      renderSubjectDistribution();
+      updatePacingInsight();
+    }
+
+    // Daily Targets
+    function addTask(e) {
+      e.preventDefault();
+      const input = document.getElementById('taskInput');
+      const text = input.value.trim();
+      if (!text) return;
+      state.tasks.unshift({
+        id: uid(),
+        text,
+        subject: document.getElementById('taskSubject').value,
+        priority: document.getElementById('taskPriority').value,
+        done: false,
+      });
+      input.value = '';
+      saveState();
+      renderTasks();
+      showToast('Target added');
+    }
+
+    function toggleTask(id) {
+      const t = state.tasks.find((x) => x.id === id);
+      if (t) {
+        t.done = !t.done;
+        saveState();
+        renderTasks();
+      }
+    }
+
+    function deleteTask(id) {
+      state.tasks = state.tasks.filter((x) => x.id !== id);
+      saveState();
+      renderTasks();
+    }
+
+    function clearCompletedTasks() {
+      const before = state.tasks.length;
+      state.tasks = state.tasks.filter((x) => !x.done);
+      if (state.tasks.length < before) {
+        saveState();
+        renderTasks();
+        showToast('Cleared completed targets', 'info');
+      }
+    }
+
+    function renderTasks() {
+      const list = document.getElementById('taskList');
+      const doneCount = state.tasks.filter((t) => t.done).length;
+      document.getElementById('taskSummaryText').textContent = `${doneCount} of ${state.tasks.length} completed`;
+
+      if (state.tasks.length === 0) {
+        list.innerHTML = `<div class="text-center py-8 text-xs text-neutral-400">No targets yet. Add your first study target above.</div>`;
+        return;
+      }
+
+      const priorityBadge = {
+        high: 'bg-rose-500/12 text-rose-600 dark:text-rose-400',
+        medium: 'bg-amber-500/12 text-amber-700 dark:text-amber-400',
+        low: 'bg-neutral-500/12 text-neutral-500 dark:text-neutral-400',
+      };
+      const pWeight = { high: 0, medium: 1, low: 2 };
+      const sorted = [...state.tasks].sort((a, b) => Number(a.done) - Number(b.done) || pWeight[a.priority] - pWeight[b.priority]);
+
+      list.innerHTML = sorted
+        .map((t) => {
+          const sub = getSubjectById(t.subject);
+          const th = getSubTheme(sub);
+          return `
+            <div class="group flex items-start gap-3 p-3 rounded-xl border border-paper-200 dark:border-white/[0.07] bg-paper-50/70 dark:bg-obsidian-850/70 hover:border-neutral-300 dark:hover:border-white/15 transition-all">
+              <button onclick="toggleTask('${t.id}')" class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+            t.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-neutral-300 dark:border-neutral-600 hover:border-indigo-500'
+          }">
+                ${t.done ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+              </button>
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium leading-snug ${t.done ? 'line-through text-neutral-400 dark:text-neutral-500' : 'text-neutral-800 dark:text-neutral-100'}">${escapeHtml(t.text)}</p>
+                <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${th.bgSoft} ${th.text}">${escapeHtml(sub.name)}</span>
+                  <span class="px-2 py-0.5 rounded-md font-mono text-[10px] font-semibold uppercase ${priorityBadge[t.priority]}">${t.priority}</span>
+                </div>
+              </div>
+              <button onclick="deleteTask('${t.id}')" class="opacity-60 sm:opacity-0 group-hover:opacity-100 p-1 text-neutral-400 hover:text-rose-500 transition-all" title="Delete target">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    // Dynamic Stacked Weekly Study Hours Chart
+    function renderWeeklyBarChart() {
+      const legendEl = document.getElementById('weeklyChartLegend');
+      legendEl.innerHTML = state.subjects
+        .map((s) => {
+          const th = getSubTheme(s);
+          return `<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${th.bar}"></span>${escapeHtml(s.name)}</span>`;
+        })
+        .join('');
+
+      const container = document.getElementById('weeklyBarChart');
+      const days = [];
+      let maxHrs = 1;
+
+      for (let i = 6; i >= 0; i--) {
+        const dStr = getPastDateStr(i);
+        const dObj = new Date(dStr + 'T00:00:00');
+        const label = i === 0 ? 'Today' : dObj.toLocaleDateString('en-IN', { weekday: 'short' });
+        const segs = state.subjects.map((s) => ({
+          sub: s,
+          hrs: getMinutesForDate(dStr, s.id) / 60,
+        }));
+        const total = segs.reduce((sum, x) => sum + x.hrs, 0);
+        if (total > maxHrs) maxHrs = total;
+        days.push({ label, segs, total });
+      }
+
+      const yMax = Math.max(4, Math.ceil(maxHrs));
+      const chartH = 165;
+      const chartW = 560;
+      const padL = 34;
+      const padR = 12;
+      const padT = 16;
+      const padB = 28;
+      const plotW = chartW - padL - padR;
+      const plotH = chartH - padT - padB;
+      const barW = 32;
+      const step = plotW / 7;
+
+      const isDark = state.theme === 'dark';
+      const gridColor = isDark ? 'rgba(255,255,255,0.07)' : '#e6e3db';
+      const textColor = isDark ? '#9ca3af' : '#737373';
+
+      let gridLines = '';
+      for (let g = 0; g <= 4; g++) {
+        const val = (yMax / 4) * g;
+        const y = padT + plotH - (val / yMax) * plotH;
+        gridLines += `
+          <line x1="${padL}" y1="${y}" x2="${chartW - padR}" y2="${y}" stroke="${gridColor}" stroke-dasharray="3 3" />
+          <text x="${padL - 8}" y="${y + 3}" text-anchor="end" fill="${textColor}" font-size="10" font-family="JetBrains Mono">${val.toFixed(0)}h</text>
+        `;
+      }
+
+      let bars = '';
+      days.forEach((d, idx) => {
+        const x = padL + idx * step + (step - barW) / 2;
+        let currentY = padT + plotH;
+        let rects = '';
+
+        d.segs.forEach((seg) => {
+          if (seg.hrs > 0) {
+            const h = (seg.hrs / yMax) * plotH;
+            currentY -= h;
+            const hex = getSubTheme(seg.sub).hex;
+            rects += `<rect x="${x}" y="${currentY}" width="${barW}" height="${h}" rx="4" fill="${hex}"><title>${escapeHtml(seg.sub.name)}: ${seg.hrs.toFixed(1)}h</title></rect>`;
+          }
+        });
+
+        bars += `
+          <g>
+            ${rects}
+            ${d.total > 0 ? `<text x="${x + barW / 2}" y="${Math.max(11, currentY - 6)}" text-anchor="middle" fill="${textColor}" font-size="10" font-weight="600" font-family="JetBrains Mono">${d.total.toFixed(1)}h</text>` : ''}
+            <text x="${x + barW / 2}" y="${chartH - 6}" text-anchor="middle" fill="${textColor}" font-size="10" font-weight="${idx === 6 ? '700' : '500'}">${d.label}</text>
+          </g>
+        `;
+      });
+
+      container.innerHTML = `<svg viewBox="0 0 ${chartW} ${chartH}" class="w-full h-full overflow-visible">${gridLines}${bars}</svg>`;
+    }
+
+    function renderSubjectDistribution() {
+      const totals = {};
+      state.subjects.forEach((s) => (totals[s.id] = 0));
+
+      for (let i = 0; i < 7; i++) {
+        const d = getPastDateStr(i);
+        state.subjects.forEach((s) => {
+          totals[s.id] += getMinutesForDate(d, s.id);
+        });
+      }
+
+      const grandTotal = Object.values(totals).reduce((a, b) => a + b, 0);
+      const alertEl = document.getElementById('neglectedAlert');
+
+      if (grandTotal === 0) {
+        alertEl.textContent = 'Start a focus block to track balance';
+      } else {
+        const sortedSubs = [...state.subjects].sort((a, b) => (totals[a.id] || 0) - (totals[b.id] || 0));
+        alertEl.textContent = `Needs attention: ${sortedSubs[0].name}`;
+      }
+
+      document.getElementById('subjectDistributionContainer').innerHTML = state.subjects
+        .map((s) => {
+          const th = getSubTheme(s);
+          const mins = totals[s.id] || 0;
+          const pct = grandTotal > 0 ? Math.round((mins / grandTotal) * 100) : 0;
+          return `
+            <div class="p-3.5 rounded-xl bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/[0.07]">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="text-xs font-bold ${th.text} truncate">${escapeHtml(s.name)}</span>
+                <span class="text-xs font-mono font-bold text-neutral-700 dark:text-neutral-200 tabular-nums">${pct}%</span>
+              </div>
+              <p class="text-lg font-bold font-mono text-neutral-900 dark:text-white mb-2 tabular-nums">${(mins / 60).toFixed(1)}h</p>
+              <div class="w-full h-1.5 rounded-full bg-paper-200 dark:bg-white/10 overflow-hidden">
+                <div class="h-full ${th.bar} rounded-full transition-all duration-500" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    /* =========================================================================
+       7. DYNAMIC SYLLABUS & CHAPTER TRACKER
+       ========================================================================= */
+    function setSyllabusTab(subId) {
+      currentSyllabusTab = subId;
+      renderSyllabus();
+    }
+
+    function addChapter(e) {
+      e.preventDefault();
+      const input = document.getElementById('newChapterInput');
+      const name = input.value.trim();
+      if (!name || !currentSyllabusTab) return;
+      if (!state.chapters[currentSyllabusTab]) state.chapters[currentSyllabusTab] = [];
+      state.chapters[currentSyllabusTab].push({
+        id: uid(),
+        name,
+        theory: false,
+        notes: false,
+        pyqs: false,
+        revised: false,
+      });
+      input.value = '';
+      saveState();
+      renderSyllabus();
+      updatePacingInsight();
+      showToast(`Chapter added to ${getSubjectById(currentSyllabusTab).name}`);
+    }
+
+    function toggleChapterStage(subId, id, stage) {
+      const ch = (state.chapters[subId] || []).find((c) => c.id === id);
+      if (ch) {
+        ch[stage] = !ch[stage];
+        saveState();
+        renderSyllabus();
+        updatePacingInsight();
+      }
+    }
+
+    function openEditChapterModal(subId, id) {
+      const ch = (state.chapters[subId] || []).find((c) => c.id === id);
+      if (!ch) return;
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-display text-base font-bold text-neutral-900 dark:text-white">Edit Chapter</h3>
+          <button onclick="closeModal()" class="text-neutral-400 hover:text-neutral-200">✕</button>
+        </div>
+        <form onsubmit="saveChapterEdit(event, '${subId}', '${id}')" class="space-y-4">
+          <div>
+            <label class="block font-mono text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">Chapter / Module Name</label>
+            <input id="editChapterName" type="text" required value="${escapeHtml(ch.name)}" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white" />
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-paper-100 dark:bg-obsidian-800 text-neutral-600 dark:text-neutral-300">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-neutral-900 dark:bg-white text-white dark:text-neutral-950">Save</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveChapterEdit(e, subId, id) {
+      e.preventDefault();
+      const ch = (state.chapters[subId] || []).find((c) => c.id === id);
+      const val = document.getElementById('editChapterName').value.trim();
+      if (ch && val) {
+        ch.name = val;
+        saveState();
+        renderSyllabus();
+        closeModal();
+        showToast('Chapter updated');
+      }
+    }
+
+    function deleteChapter(subId, id) {
+      state.chapters[subId] = (state.chapters[subId] || []).filter((c) => c.id !== id);
+      saveState();
+      renderSyllabus();
+      updatePacingInsight();
+      showToast('Chapter removed', 'info');
+    }
+
+    function renderSyllabus() {
+      const syl = getSyllabusStats();
+
+      const overallCard = `
+        <div class="bento-card bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/[0.08] rounded-2xl p-4 shadow-sm">
+          <div class="flex justify-between items-center mb-2">
+            <span class="font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500 dark:text-neutral-400">Overall</span>
+            <span class="font-mono text-sm font-bold text-neutral-900 dark:text-white tabular-nums">${syl.overall}%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-paper-200 dark:bg-white/10 overflow-hidden">
+            <div class="h-full bg-gradient-to-r from-indigo-500 via-emerald-500 to-amber-500 transition-all duration-500" style="width:${syl.overall}%"></div>
+          </div>
+        </div>
+      `;
+
+      const subjectCards = state.subjects
+        .map((s) => {
+          const th = getSubTheme(s);
+          const pct = syl.perSubject[s.id] || 0;
+          return `
+            <div onclick="setSyllabusTab('${s.id}')" class="bento-card cursor-pointer bg-white dark:bg-obsidian-900 border ${th.border} rounded-2xl p-4 shadow-sm transition-all">
+              <div class="flex justify-between items-center gap-2 mb-2">
+                <span class="font-mono text-[10px] font-bold uppercase tracking-[0.15em] ${th.text} truncate">${escapeHtml(s.name)}</span>
+                <span class="font-mono text-sm font-bold ${th.text} tabular-nums">${pct}%</span>
+              </div>
+              <div class="w-full h-2 rounded-full ${th.bgSoft} overflow-hidden">
+                <div class="h-full ${th.bar} transition-all duration-500" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      document.getElementById('syllabusProgressGrid').innerHTML = overallCard + subjectCards;
+
+      document.getElementById('syllabusTabsContainer').innerHTML = state.subjects
+        .map((s) => {
+          const active = s.id === currentSyllabusTab;
+          const th = getSubTheme(s);
+          return `
+            <button onclick="setSyllabusTab('${s.id}')" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm transition-all ${
+              active
+                ? `font-bold shadow-sm bg-white dark:bg-obsidian-900 ${th.text}`
+                : 'font-medium text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200'
+            }">${escapeHtml(s.name)}</button>
+          `;
+        })
+        .join('');
+
+      const activeSub = getSubjectById(currentSyllabusTab);
+      const th = getSubTheme(activeSub);
+      const chapters = state.chapters[activeSub.id] || [];
+      const container = document.getElementById('chapterListContainer');
+
+      if (chapters.length === 0) {
+        container.innerHTML = `<div class="text-center py-12 text-sm text-neutral-400">No chapters added in ${escapeHtml(activeSub.name)} yet. Add your first chapter above.</div>`;
+        return;
+      }
+
+      const stages = [
+        { key: 'theory', label: 'Theory' },
+        { key: 'notes', label: 'Notes / Formulas' },
+        { key: 'pyqs', label: 'Questions / PYQs' },
+        { key: 'revised', label: 'Revised' },
+      ];
+
+      container.innerHTML = chapters
+        .map((ch, idx) => {
+          const doneStages = stages.filter((s) => ch[s.key]).length;
+          const pct = Math.round((doneStages / 4) * 100);
+          return `
+            <div class="p-4 rounded-xl bg-paper-50/80 dark:bg-obsidian-850/70 border border-paper-200 dark:border-white/[0.07] hover:border-neutral-300 dark:hover:border-white/15 transition-all">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="font-mono text-[10px] text-neutral-400">${String(idx + 1).padStart(2, '0')}</span>
+                  <span class="w-2 h-2 rounded-full shrink-0 ${pct === 100 ? 'bg-emerald-500' : th.bar}"></span>
+                  <h4 class="text-sm font-bold text-neutral-900 dark:text-white truncate">${escapeHtml(ch.name)}</h4>
+                  <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full ${th.bgSoft} ${th.text} tabular-nums">${pct}%</span>
+                </div>
+                <div class="flex items-center gap-1 self-end sm:self-auto">
+                  <button onclick="openEditChapterModal('${activeSub.id}', '${ch.id}')" class="p-1.5 rounded-lg text-neutral-400 hover:text-indigo-500 transition-colors" title="Edit chapter">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                  </button>
+                  <button onclick="deleteChapter('${activeSub.id}', '${ch.id}')" class="p-1.5 rounded-lg text-neutral-400 hover:text-rose-500 transition-colors" title="Delete chapter">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                ${stages
+                  .map(
+                    (s) => `
+                  <button onclick="toggleChapterStage('${activeSub.id}', '${ch.id}', '${s.key}')" class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition-all text-left ${
+                      ch[s.key]
+                        ? `${th.bgSoft} ${th.border} ${th.text} font-semibold`
+                        : 'bg-white dark:bg-obsidian-900 border-paper-200 dark:border-white/[0.07] text-neutral-600 dark:text-neutral-400 hover:border-neutral-300 dark:hover:border-white/15'
+                    }">
+                    <span class="w-4 h-4 rounded flex items-center justify-center shrink-0 ${
+                      ch[s.key] ? `${th.bar} text-white` : 'border border-neutral-300 dark:border-neutral-600'
+                    }">
+                      ${ch[s.key] ? '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                    </span>
+                    <span class="truncate">${s.label}</span>
+                  </button>
+                `
+                  )
+                  .join('')}
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    /* =========================================================================
+       8. FOCUS STUDIO: TIMER + DEEP FOCUS + WEB AUDIO SOUNDSCAPE MIXER
+       ========================================================================= */
+    const timer = {
+      mode: 'pomodoro',
+      subject: null,
+      workMinutes: 25,
+      breakMinutes: 5,
+      isBreak: false,
+      running: false,
+      remainingSeconds: 25 * 60,
+      elapsedSeconds: 0,
+      lastTickTime: null,
+      intervalId: null,
+      soundEnabled: true,
+    };
+
+    // Procedural Web Audio API Soundscape Engine (Zero External URLs)
+    const ambient = {
+      ctx: null,
+      channels: {
+        rain: { active: false, gainNode: null, source: null, vol: 0.4 },
+        brown: { active: false, gainNode: null, source: null, vol: 0.45 },
+        alpha: { active: false, gainNode: null, osc1: null, osc2: null, vol: 0.35 },
+      },
+    };
+
+    function ensureAudioCtx() {
+      if (!ambient.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        ambient.ctx = new AudioCtx();
+      }
+      if (ambient.ctx.state === 'suspended') {
+        ambient.ctx.resume();
+      }
+    }
+
+    function createNoiseBuffer(ctx, type) {
+      const bufferSize = ctx.sampleRate * 3;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const output = buffer.getChannelData(0);
+      if (type === 'brown') {
+        let lastOut = 0.0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          output[i] = (lastOut + 0.02 * white) / 1.02;
+          lastOut = output[i];
+          output[i] *= 3.2;
+        }
+      } else {
+        // Pink-ish soft rain noise
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.09;
+          b6 = white * 0.115926;
+        }
+      }
+      return buffer;
+    }
+
+    function toggleAmbientChannel(name) {
+      try {
+        ensureAudioCtx();
+        const ch = ambient.channels[name];
+        if (!ch) return;
+
+        if (ch.active) {
+          stopAmbientChannel(name);
+        } else {
+          const ctx = ambient.ctx;
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+
+          if (name === 'rain' || name === 'brown') {
+            const src = ctx.createBufferSource();
+            src.buffer = createNoiseBuffer(ctx, name);
+            src.loop = true;
+
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = name === 'rain' ? 1400 : 380;
+
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+            src.start();
+            ch.source = src;
+            gain.gain.exponentialRampToValueAtTime(Math.max(0.001, ch.vol * 0.25), ctx.currentTime + 0.35);
+          } else if (name === 'alpha') {
+            const osc1 = ctx.createOscillator();
+            const osc2 = ctx.createOscillator();
+            osc1.type = 'sine';
+            osc2.type = 'sine';
+            osc1.frequency.value = 180;
+            osc2.frequency.value = 220; // gentle 40Hz difference hum
+            osc1.connect(gain);
+            osc2.connect(gain);
+            gain.connect(ctx.destination);
+            osc1.start();
+            osc2.start();
+            ch.osc1 = osc1;
+            ch.osc2 = osc2;
+            gain.gain.exponentialRampToValueAtTime(Math.max(0.001, ch.vol * 0.06), ctx.currentTime + 0.4);
+          }
+          ch.gainNode = gain;
+          ch.active = true;
+        }
+        updateAmbientUI();
+      } catch (e) {
+        showToast('Audio could not start in this browser.', 'error');
+      }
+    }
+
+    function stopAmbientChannel(name) {
+      const ch = ambient.channels[name];
+      if (!ch || !ch.active) return;
+      try {
+        if (ch.source) { ch.source.stop(); ch.source.disconnect(); ch.source = null; }
+        if (ch.osc1) { ch.osc1.stop(); ch.osc1.disconnect(); ch.osc1 = null; }
+        if (ch.osc2) { ch.osc2.stop(); ch.osc2.disconnect(); ch.osc2 = null; }
+        if (ch.gainNode) { ch.gainNode.disconnect(); ch.gainNode = null; }
+      } catch (e) {}
+      ch.active = false;
+    }
+
+    function stopAllAmbient() {
+      ['rain', 'brown', 'alpha'].forEach(stopAmbientChannel);
+      updateAmbientUI();
+    }
+
+    function setAmbientVolume(name, val) {
+      const ch = ambient.channels[name];
+      if (!ch) return;
+      ch.vol = Number(val) / 100;
+      if (ch.active && ch.gainNode && ambient.ctx) {
+        const scale = name === 'alpha' ? 0.06 : 0.25;
+        ch.gainNode.gain.setTargetAtTime(Math.max(0.0001, ch.vol * scale), ambient.ctx.currentTime, 0.08);
+      }
+      updateAmbientUI();
+    }
+
+    function toggleSoundscapeQuick() {
+      const anyOn = Object.values(ambient.channels).some((c) => c.active);
+      if (anyOn) stopAllAmbient();
+      else toggleAmbientChannel('brown');
+    }
+
+    function updateAmbientUI() {
+      const map = [
+        { key: 'rain', btn: 'btnAmbRain', lbl: 'volLabelRain' },
+        { key: 'brown', btn: 'btnAmbBrown', lbl: 'volLabelBrown' },
+        { key: 'alpha', btn: 'btnAmbAlpha', lbl: 'volLabelAlpha' },
+      ];
+      let anyActive = false;
+      map.forEach((m) => {
+        const ch = ambient.channels[m.key];
+        if (ch.active) anyActive = true;
+        const btnEl = document.getElementById(m.btn);
+        const lblEl = document.getElementById(m.lbl);
+        if (btnEl) {
+          btnEl.className = ch.active
+            ? 'w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold bg-indigo-600 text-white shadow-sm transition-colors shrink-0'
+            : 'w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold bg-paper-200 dark:bg-obsidian-800 text-neutral-600 dark:text-neutral-300 transition-colors shrink-0';
+        }
+        if (lblEl) {
+          lblEl.textContent = ch.active ? `${Math.round(ch.vol * 100)}%` : 'OFF';
+          lblEl.className = ch.active ? 'font-mono text-[10px] font-bold text-indigo-500' : 'font-mono text-[10px] text-neutral-400';
+        }
+      });
+
+      const sideInd = document.getElementById('sidebarAudioIndicator');
+      if (sideInd) sideInd.classList.toggle('hidden', !anyActive);
+      const dfBtn = document.getElementById('dfAudioBtn');
+      if (dfBtn) dfBtn.textContent = anyActive ? 'Audio: Active' : 'Audio: Off';
+    }
+
+    // Deep Focus Mode
+    function enterDeepFocus() {
+      document.getElementById('deepFocusOverlay').classList.remove('hidden');
+      const nextTask = state.tasks.find((t) => !t.done);
+      document.getElementById('dfActiveTaskText').textContent = nextTask
+        ? nextTask.text
+        : 'Stay locked in on one thing at a time.';
+      updateTimerUI();
+      updateAmbientUI();
+    }
+
+    function exitDeepFocus() {
+      document.getElementById('deepFocusOverlay').classList.add('hidden');
+    }
+
+    function playChime() {
+      if (!timer.soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.14);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + i * 0.14 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.14 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.14);
+          osc.stop(ctx.currentTime + i * 0.14 + 0.5);
+        });
+      } catch (e) {}
+    }
+
+    function toggleTimerSound() {
+      timer.soundEnabled = !timer.soundEnabled;
+      document.getElementById('timerSoundBtn').textContent = timer.soundEnabled ? '🔔 Chime On' : '🔕 Muted';
+    }
+
+    function setTimerMode(mode) {
+      if (timer.running) pauseTimer();
+      timer.mode = mode;
+      timer.isBreak = false;
+      timer.elapsedSeconds = 0;
+      timer.remainingSeconds = timer.workMinutes * 60;
+      updateTimerUI();
+    }
+
+    function setTimerSubject(subId) {
+      timer.subject = subId;
+      updateTimerUI();
+    }
+
+    function setPomoPreset(work, brk) {
+      if (timer.running) pauseTimer();
+      timer.workMinutes = work;
+      timer.breakMinutes = brk;
+      timer.isBreak = false;
+      timer.remainingSeconds = work * 60;
+      timer.elapsedSeconds = 0;
+      updateTimerUI();
+      showToast(`Pomodoro set to ${work}m focus / ${brk}m break`, 'info');
+    }
+
+    function openCustomPomoModal() {
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-display text-base font-bold text-neutral-900 dark:text-white">Custom Pomodoro</h3>
+          <button onclick="closeModal()" class="text-neutral-400 hover:text-neutral-200">✕</button>
+        </div>
+        <form onsubmit="saveCustomPomo(event)" class="space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-mono text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">Focus (mins)</label>
+              <input id="customWorkMins" type="number" min="5" max="180" required value="${timer.workMinutes}" class="w-full px-3 py-2 rounded-xl text-sm font-mono bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white" />
+            </div>
+            <div>
+              <label class="block font-mono text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">Break (mins)</label>
+              <input id="customBreakMins" type="number" min="1" max="60" required value="${timer.breakMinutes}" class="w-full px-3 py-2 rounded-xl text-sm font-mono bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white" />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-paper-100 dark:bg-obsidian-800 text-neutral-600 dark:text-neutral-300">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-neutral-900 dark:bg-white text-white dark:text-neutral-950">Apply</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveCustomPomo(e) {
+      e.preventDefault();
+      const w = parseInt(document.getElementById('customWorkMins').value, 10);
+      const b = parseInt(document.getElementById('customBreakMins').value, 10);
+      if (w >= 5 && b >= 1) {
+        setPomoPreset(w, b);
+        closeModal();
+      }
+    }
+
+    function toggleTimer() {
+      timer.running ? pauseTimer() : startTimer();
+    }
+
+    function startTimer() {
+      timer.running = true;
+      timer.lastTickTime = Date.now();
+      timer.intervalId = setInterval(tickTimer, 250);
+      updateTimerUI();
+    }
+
+    function pauseTimer() {
+      timer.running = false;
+      clearInterval(timer.intervalId);
+      timer.intervalId = null;
+      updateTimerUI();
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      timer.isBreak = false;
+      timer.elapsedSeconds = 0;
+      timer.remainingSeconds = timer.workMinutes * 60;
+      updateTimerUI();
+    }
+
+    function tickTimer() {
+      const now = Date.now();
+      const delta = (now - timer.lastTickTime) / 1000;
+      if (delta < 1) return;
+      const wholeSecs = Math.floor(delta);
+      timer.lastTickTime += wholeSecs * 1000;
+
+      if (timer.mode === 'pomodoro') {
+        timer.remainingSeconds -= wholeSecs;
+        if (!timer.isBreak) timer.elapsedSeconds += wholeSecs;
+
+        if (timer.remainingSeconds <= 0) {
+          playChime();
+          const sub = getSubjectById(timer.subject);
+          if (!timer.isBreak) {
+            logStudySession(sub.id, timer.workMinutes, 'pomodoro');
+            showToast(`Logged ${timer.workMinutes}m of ${sub.name}. Break started.`);
+            timer.isBreak = true;
+            timer.remainingSeconds = timer.breakMinutes * 60;
+            timer.elapsedSeconds = 0;
+          } else {
+            showToast('Break complete. Ready for the next block.', 'info');
+            timer.isBreak = false;
+            timer.remainingSeconds = timer.workMinutes * 60;
+            pauseTimer();
+          }
+        }
+      } else {
+        timer.elapsedSeconds += wholeSecs;
+      }
+
+      updateTimerUI();
+    }
+
+    function finishAndLogSession() {
+      const mins = Math.round(timer.elapsedSeconds / 60);
+      if (mins < 1) {
+        showToast('Study at least 1 minute before logging.', 'info');
+        return;
+      }
+      const sub = getSubjectById(timer.subject);
+      logStudySession(sub.id, mins, timer.mode);
+      showToast(`Saved ${mins}m of ${sub.name}`);
+      resetTimer();
+    }
+
+    function logStudySession(subjectId, minutes, mode) {
+      state.studyLogs.unshift({
+        id: uid(),
+        date: getLocalDateStr(),
+        subject: subjectId,
+        minutes: Number(minutes),
+        mode,
+      });
+      saveState();
+      updateHeaderProfileAndStreak();
+      renderTodaySessions();
+      if (currentView === 'dashboard') renderDashboard();
+    }
+
+    function addManualStudyLog(e) {
+      e.preventDefault();
+      const subId = document.getElementById('manualLogSub').value;
+      const mins = parseInt(document.getElementById('manualLogMins').value, 10);
+      if (mins > 0) {
+        logStudySession(subId, mins, 'manual');
+        document.getElementById('manualLogMins').value = '';
+        showToast(`Logged ${mins}m of ${getSubjectById(subId).name}`);
+      }
+    }
+
+    function deleteStudyLog(id) {
+      state.studyLogs = state.studyLogs.filter((l) => l.id !== id);
+      saveState();
+      renderTodaySessions();
+      if (currentView === 'dashboard') renderDashboard();
+    }
+
+    function formatTimeMMSS(totalSec) {
+      const sec = Math.max(0, Math.floor(totalSec));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function updateTimerUI() {
+      if (state.subjects.length === 0) return;
+      const activeSub = getSubjectById(timer.subject);
+      const th = getSubTheme(activeSub);
+      const displayTime =
+        timer.mode === 'pomodoro' ? formatTimeMMSS(timer.remainingSeconds) : formatTimeMMSS(timer.elapsedSeconds);
+
+      document.getElementById('timerDisplay').textContent = displayTime;
+      document.getElementById('dfTimerDisplay').textContent = displayTime;
+      document.getElementById('dfSubjectLabel').textContent = activeSub.name;
+
+      const phaseText = timer.mode === 'stopwatch' ? 'Stopwatch Mode' : timer.isBreak ? 'Break Time' : 'Focus Session';
+      document.getElementById('dfPhaseLabel').textContent = phaseText;
+
+      const badge = document.getElementById('sidebarTimerBadge');
+      if (badge) {
+        badge.textContent = displayTime;
+        badge.classList.toggle('hidden', !timer.running);
+      }
+
+      document.title = timer.running ? `${displayTime} · ${activeSub.name} — StudyOS` : 'StudyOS — Personal Study Operating System';
+
+      document.getElementById('btnModePomo').className =
+        timer.mode === 'pomodoro'
+          ? 'px-4 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-obsidian-900 text-neutral-900 dark:text-white shadow-sm'
+          : 'px-4 py-1.5 rounded-lg text-xs font-medium text-neutral-500 dark:text-neutral-400';
+      document.getElementById('btnModeStop').className =
+        timer.mode === 'stopwatch'
+          ? 'px-4 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-obsidian-900 text-neutral-900 dark:text-white shadow-sm'
+          : 'px-4 py-1.5 rounded-lg text-xs font-medium text-neutral-500 dark:text-neutral-400';
+      document.getElementById('pomoPresets').classList.toggle('hidden', timer.mode !== 'pomodoro');
+
+      document.getElementById('timerSubjectButtons').innerHTML = state.subjects
+        .map((s) => {
+          const st = getSubTheme(s);
+          const active = s.id === activeSub.id;
+          return `
+            <button onclick="setTimerSubject('${s.id}')" class="py-1.5 px-3.5 rounded-full text-xs border transition-all ${
+              active
+                ? `font-bold ${st.bgSoft} ${st.border} ${st.text}`
+                : 'font-medium border-paper-200 dark:border-white/10 text-neutral-500 dark:text-neutral-400 hover:border-neutral-400'
+            }">${escapeHtml(s.name)}</button>
+          `;
+        })
+        .join('');
+
+      const phaseEl = document.getElementById('timerPhaseLabel');
+      phaseEl.textContent = phaseText;
+      phaseEl.className = `font-mono text-[10px] font-bold uppercase tracking-[0.2em] mb-1 ${timer.isBreak ? 'text-emerald-500' : th.text}`;
+
+      const subBadge = document.getElementById('timerSubjectBadge');
+      subBadge.textContent = activeSub.name;
+      subBadge.className = `mt-2.5 text-xs font-semibold px-3 py-0.5 rounded-full max-w-[165px] truncate ${th.bgSoft} ${th.text}`;
+
+      const ring = document.getElementById('timerProgressRing');
+      const circ = 2 * Math.PI * 106;
+      let progress = 0;
+      if (timer.mode === 'pomodoro') {
+        const total = (timer.isBreak ? timer.breakMinutes : timer.workMinutes) * 60;
+        progress = total > 0 ? (total - timer.remainingSeconds) / total : 0;
+      } else {
+        progress = (timer.elapsedSeconds % 3600) / 3600;
+      }
+      ring.style.strokeDashoffset = circ * (1 - Math.min(1, Math.max(0, progress)));
+      ring.setAttribute('class', `progress-ring-circle ${timer.isBreak ? 'stroke-emerald-500' : th.ring}`);
+
+      const btnLabel = timer.running ? 'Pause' : timer.elapsedSeconds > 0 ? 'Resume' : 'Start Focus';
+      document.getElementById('timerStartPauseBtn').textContent = btnLabel;
+      document.getElementById('dfToggleBtn').textContent = btnLabel;
+    }
+
+    function renderTodaySessions() {
+      const today = getLocalDateStr();
+      const logs = state.studyLogs.filter((l) => l.date === today);
+      const totalMins = logs.reduce((s, l) => s + Number(l.minutes), 0);
+      document.getElementById('todayLogTotalBadge').textContent =
+        totalMins >= 60 ? `${(totalMins / 60).toFixed(1)}h (${totalMins}m)` : `${totalMins}m`;
+
+      const container = document.getElementById('todaySessionsList');
+      if (logs.length === 0) {
+        container.innerHTML = `<div class="text-center py-6 text-xs text-neutral-400">No sessions logged today yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = logs
+        .map((l) => {
+          const sub = getSubjectById(l.subject);
+          const th = getSubTheme(sub);
+          return `
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/[0.06]">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-2 h-2 rounded-full shrink-0 ${th.bar}"></span>
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-neutral-800 dark:text-neutral-100 truncate">${escapeHtml(sub.name)}</p>
+                  <p class="font-mono text-[10px] text-neutral-400 uppercase">${escapeHtml(l.mode)}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2.5 shrink-0">
+                <span class="font-mono text-xs font-bold ${th.text} tabular-nums">${l.minutes}m</span>
+                <button onclick="deleteStudyLog('${l.id}')" class="text-neutral-400 hover:text-rose-500 transition-colors" title="Delete log">✕</button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    /* =========================================================================
+       9. NOTES & FORMULA VAULT + ACTIVE RECALL 3D FLASHCARD MODE
+       ========================================================================= */
+    function setVaultFilter(f) {
+      currentVaultFilter = f;
+      renderVault();
+    }
+
+    function openVaultModal(editId = null) {
+      const existing = editId ? state.vault.find((v) => v.id === editId) : null;
+      const subOptions = state.subjects
+        .map((s) => `<option value="${s.id}" ${existing?.subject === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`)
+        .join('');
+
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-display text-base font-bold text-neutral-900 dark:text-white">${existing ? 'Edit Vault Entry' : 'New Formula / Mistake'}</h3>
+          <button onclick="closeModal()" class="text-neutral-400 hover:text-neutral-200">✕</button>
+        </div>
+        <form onsubmit="saveVaultEntry(event, '${editId || ''}')" class="space-y-3.5">
+          <div>
+            <label class="block font-mono text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">Prompt / Title (Front of Flashcard)</label>
+            <input id="vTitle" type="text" required value="${existing ? escapeHtml(existing.title) : ''}" placeholder="e.g., Gauss's Law Formula or Common Sign Mistake" class="w-full px-3.5 py-2 rounded-xl text-sm bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-mono text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">Subject</label>
+              <select id="vSubject" class="w-full px-3 py-2 rounded-xl text-sm bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white">${subOptions}</select>
+            </div>
+            <div>
+              <label class="block font-mono text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">Category</label>
+              <select id="vTag" class="w-full px-3 py-2 rounded-xl text-sm bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white">
+                <option value="Formula" ${existing?.tag === 'Formula' ? 'selected' : ''}>Formula</option>
+                <option value="Mistake" ${existing?.tag === 'Mistake' ? 'selected' : ''}>Silly Mistake</option>
+                <option value="Concept" ${existing?.tag === 'Concept' ? 'selected' : ''}>Concept</option>
+                <option value="Short Note" ${existing?.tag === 'Short Note' ? 'selected' : ''}>Short Note</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block font-mono text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">Answer / Explanation (Back of Flashcard)</label>
+            <textarea id="vContent" rows="4" required placeholder="Write the formula, rule, or key insight..." class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 text-neutral-900 dark:text-white">${existing ? escapeHtml(existing.content) : ''}</textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-1">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-paper-100 dark:bg-obsidian-800 text-neutral-600 dark:text-neutral-300">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-neutral-900 dark:bg-white text-white dark:text-neutral-950">Save Entry</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveVaultEntry(e, editId) {
+      e.preventDefault();
+      const title = document.getElementById('vTitle').value.trim();
+      const subject = document.getElementById('vSubject').value;
+      const tag = document.getElementById('vTag').value;
+      const content = document.getElementById('vContent').value.trim();
+
+      if (editId) {
+        const item = state.vault.find((v) => v.id === editId);
+        if (item) {
+          item.title = title;
+          item.subject = subject;
+          item.tag = tag;
+          item.content = content;
+        }
+      } else {
+        state.vault.unshift({
+          id: uid(),
+          title,
+          subject,
+          tag,
+          content,
+          createdAt: getLocalDateStr(),
+        });
+      }
+      saveState();
+      renderVault();
+      closeModal();
+      showToast(editId ? 'Vault entry updated' : 'Saved to Vault');
+    }
+
+    function deleteVaultEntry(id) {
+      state.vault = state.vault.filter((v) => v.id !== id);
+      saveState();
+      renderVault();
+      showToast('Entry deleted', 'info');
+    }
+
+    // Interactive 3D Flashcard Active Recall Mode
+    let fcDeck = [];
+    let fcIndex = 0;
+    let fcFlipped = false;
+    let fcMastered = 0;
+
+    function openFlashcardModal() {
+      fcDeck = state.vault.filter((v) => currentVaultFilter === 'all' || v.subject === currentVaultFilter);
+      if (fcDeck.length === 0) {
+        showToast('Add at least one note in Vault to start Flashcard Recall.', 'info');
+        return;
+      }
+      // Shuffle deck
+      fcDeck = [...fcDeck].sort(() => Math.random() - 0.5);
+      fcIndex = 0;
+      fcFlipped = false;
+      fcMastered = 0;
+      renderFlashcardModal();
+    }
+
+    function renderFlashcardModal() {
+      if (fcIndex >= fcDeck.length) {
+        openModal(`
+          <div class="text-center py-6 space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center mx-auto text-xl font-bold">✓</div>
+            <div>
+              <h3 class="font-display text-lg font-bold text-neutral-900 dark:text-white">Recall Session Complete</h3>
+              <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-1">You mastered <b class="text-emerald-500">${fcMastered}</b> of ${fcDeck.length} cards in this deck.</p>
+            </div>
+            <div class="flex justify-center gap-2 pt-2">
+              <button onclick="openFlashcardModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-paper-100 dark:bg-obsidian-800 text-neutral-700 dark:text-neutral-200">Drill Again</button>
+              <button onclick="closeModal()" class="px-5 py-2 rounded-xl text-xs font-bold bg-neutral-900 dark:bg-white text-white dark:text-neutral-950">Done</button>
+            </div>
+          </div>
+        `);
+        return;
+      }
+
+      const card = fcDeck[fcIndex];
+      const sub = getSubjectById(card.subject);
+      const th = getSubTheme(sub);
+
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/12 text-indigo-500">${fcIndex + 1} / ${fcDeck.length}</span>
+            <span class="text-xs font-semibold ${th.text}">${escapeHtml(sub.name)} · ${escapeHtml(card.tag)}</span>
+          </div>
+          <button onclick="closeModal()" class="text-neutral-400 hover:text-neutral-200">✕</button>
+        </div>
+
+        <div onclick="flipFlashcard()" class="perspective-1000 cursor-pointer select-none my-2">
+          <div id="fcInner" class="flip-card-inner relative w-full min-h-[220px] ${fcFlipped ? 'is-flipped' : ''}">
+            <!-- Front -->
+            <div class="flip-card-face absolute inset-0 rounded-2xl p-6 bg-paper-50 dark:bg-obsidian-850 border border-paper-200 dark:border-white/10 flex flex-col items-center justify-center text-center">
+              <span class="font-mono text-[10px] uppercase tracking-[0.18em] text-neutral-400 mb-3">Prompt · Tap to Flip</span>
+              <h4 class="font-display text-lg font-bold text-neutral-900 dark:text-white leading-snug">${escapeHtml(card.title)}</h4>
+            </div>
+            <!-- Back -->
+            <div class="flip-card-face flip-card-back absolute inset-0 rounded-2xl p-6 bg-white dark:bg-obsidian-800 border border-indigo-500/30 flex flex-col justify-center overflow-y-auto">
+              <span class="font-mono text-[10px] uppercase tracking-[0.18em] text-indigo-500 mb-2">Answer / Insight</span>
+              <p class="font-mono text-xs sm:text-sm leading-relaxed text-neutral-800 dark:text-neutral-100 whitespace-pre-line">${escapeHtml(card.content)}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 mt-5 pt-4 border-t border-paper-200 dark:border-white/10">
+          <button onclick="nextFlashcard(false)" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-amber-500/12 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/20 transition-colors">
+            Review Again
+          </button>
+          <button onclick="nextFlashcard(true)" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 transition-colors">
+            Got It ✓
+          </button>
+        </div>
+      `);
+    }
+
+    function flipFlashcard() {
+      fcFlipped = !fcFlipped;
+      const el = document.getElementById('fcInner');
+      if (el) el.classList.toggle('is-flipped', fcFlipped);
+    }
+
+    function nextFlashcard(gotIt) {
+      if (gotIt) fcMastered += 1;
+      fcIndex += 1;
+      fcFlipped = false;
+      renderFlashcardModal();
+    }
+
+    function renderVault() {
+      const pills = [{ id: 'all', name: 'All' }, ...state.subjects];
+      document.getElementById('vaultFilterPills').innerHTML = pills
+        .map((p) => {
+          const active = currentVaultFilter === p.id;
+          return `
+            <button onclick="setVaultFilter('${p.id}')" class="px-3.5 py-2 rounded-xl text-xs transition-all ${
+              active
+                ? 'font-bold bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 shadow-sm'
+                : 'font-semibold bg-paper-100 dark:bg-obsidian-850 text-neutral-600 dark:text-neutral-300 hover:bg-paper-200 dark:hover:bg-obsidian-800'
+            }">${escapeHtml(p.name)}</button>
+          `;
+        })
+        .join('');
+
+      const query = (document.getElementById('vaultSearchInput')?.value || '').toLowerCase().trim();
+      const filtered = state.vault.filter((v) => {
+        const matchSub = currentVaultFilter === 'all' || v.subject === currentVaultFilter;
+        const matchQ =
+          !query ||
+          v.title.toLowerCase().includes(query) ||
+          v.content.toLowerCase().includes(query) ||
+          v.tag.toLowerCase().includes(query);
+        return matchSub && matchQ;
+      });
+
+      const grid = document.getElementById('vaultGrid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-14 text-sm text-neutral-400 bg-white dark:bg-obsidian-900 rounded-2xl border border-paper-200 dark:border-white/[0.08]">No matching vault entries found.</div>`;
+        return;
+      }
+
+      const tagColor = {
+        Formula: 'bg-indigo-500/12 text-indigo-600 dark:text-indigo-400',
+        Mistake: 'bg-rose-500/12 text-rose-600 dark:text-rose-400',
+        Concept: 'bg-sky-500/12 text-sky-600 dark:text-sky-400',
+        'Short Note': 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400',
+      };
+
+      grid.innerHTML = filtered
+        .map((v) => {
+          const sub = getSubjectById(v.subject);
+          const th = getSubTheme(sub);
+          return `
+            <div class="bento-card bg-white dark:bg-obsidian-900 border border-paper-200 dark:border-white/[0.08] rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${th.bgSoft} ${th.text}">${escapeHtml(sub.name)}</span>
+                    <span class="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold ${tagColor[v.tag] || 'bg-neutral-500/12 text-neutral-400'}">${escapeHtml(v.tag)}</span>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button onclick="openVaultModal('${v.id}')" class="p-1 text-neutral-400 hover:text-indigo-500" title="Edit">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                    </button>
+                    <button onclick="deleteVaultEntry('${v.id}')" class="p-1 text-neutral-400 hover:text-rose-500" title="Delete">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <h4 class="font-display text-sm font-bold text-neutral-900 dark:text-white mb-2">${escapeHtml(v.title)}</h4>
+                <p class="text-xs leading-relaxed text-neutral-600 dark:text-neutral-300 whitespace-pre-line font-mono bg-paper-50 dark:bg-obsidian-850 p-3.5 rounded-xl border border-paper-200 dark:border-white/[0.06]">${escapeHtml(v.content)}</p>
+              </div>
+              <p class="font-mono text-[10px] text-neutral-400 mt-3 text-right">${escapeHtml(v.createdAt || '')}</p>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    /* =========================================================================
+       10. DYNAMIC MOCK TEST & SCORE ANALYTICS
+       ========================================================================= */
+    function addTestLog(e) {
+      e.preventDefault();
+      const name = document.getElementById('testName').value.trim();
+      const date = document.getElementById('testDate').value;
+      const maxPerSubject = parseFloat(document.getElementById('testMaxPerSub').value) || 100;
+      const scores = {};
+
+      document.querySelectorAll('#testSubjectInputs input[data-test-sub]').forEach((inp) => {
+        scores[inp.dataset.testSub] = parseFloat(inp.value) || 0;
+      });
+
+      state.tests.push({ id: uid(), name, date, maxPerSubject, scores });
+      saveState();
+      document.getElementById('testForm').reset();
+      document.getElementById('testDate').value = getLocalDateStr();
+      document.getElementById('testMaxPerSub').value = maxPerSubject;
+      renderTests();
+      showToast('Mock test score logged');
+    }
+
+    function deleteTestLog(id) {
+      state.tests = state.tests.filter((t) => t.id !== id);
+      saveState();
+      renderTests();
+      showToast('Test record deleted', 'info');
+    }
+
+    function renderTests() {
+      const subHeaders = state.subjects
+        .map((s) => `<th class="py-2.5 px-2 ${getSubTheme(s).text}">${escapeHtml(s.short)}</th>`)
+        .join('');
+      document.getElementById('testHistoryHead').innerHTML = `
+        <tr class="border-b border-paper-200 dark:border-white/10 font-mono text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+          <th class="py-2.5 pr-3">Test</th>
+          <th class="py-2.5 px-2">Date</th>
+          ${subHeaders}
+          <th class="py-2.5 px-2">Total</th>
+          <th class="py-2.5 pl-2 text-right">Action</th>
+        </tr>
+      `;
+
+      const sorted = [...state.tests].sort((a, b) => b.date.localeCompare(a.date));
+      const tbody = document.getElementById('testHistoryBody');
+      const colSpan = state.subjects.length + 4;
+
+      if (sorted.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${colSpan}" class="py-8 text-center text-xs text-neutral-400">No mock tests logged yet.</td></tr>`;
+      } else {
+        tbody.innerHTML = sorted
+          .map((t) => {
+            const { total, maxTotal, pct } = getTestTotal(t);
+            const subCells = state.subjects
+              .map((s) => {
+                const val = t.scores && t.scores[s.id] !== undefined ? t.scores[s.id] : '-';
+                return `<td class="py-3 px-2 font-mono text-xs font-semibold ${getSubTheme(s).text} tabular-nums">${val}</td>`;
+              })
+              .join('');
+
+            return `
+              <tr class="hover:bg-paper-50 dark:hover:bg-obsidian-850/60 transition-colors">
+                <td class="py-3 pr-3 font-semibold text-neutral-900 dark:text-white">${escapeHtml(t.name)}</td>
+                <td class="py-3 px-2 text-xs font-mono text-neutral-500 dark:text-neutral-400 whitespace-nowrap">${escapeHtml(t.date)}</td>
+                ${subCells}
+                <td class="py-3 px-2 font-mono text-xs font-bold text-neutral-900 dark:text-white whitespace-nowrap tabular-nums">${total}/${maxTotal} <span class="text-[11px] font-semibold text-indigo-500">(${pct}%)</span></td>
+                <td class="py-3 pl-2 text-right">
+                  <button onclick="deleteTestLog('${t.id}')" class="text-neutral-400 hover:text-rose-500 text-xs" title="Delete">✕</button>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      renderTestTrendChart();
+    }
+
+    function renderTestTrendChart() {
+      document.getElementById('testChartLegend').innerHTML =
+        `<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-indigo-500"></span>Total %</span>` +
+        state.subjects
+          .map((s) => `<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${getSubTheme(s).bar}"></span>${escapeHtml(s.short)}</span>`)
+          .join('');
+
+      const container = document.getElementById('testTrendChart');
+      const sorted = [...state.tests].sort((a, b) => a.date.localeCompare(b.date));
+
+      if (sorted.length === 0) {
+        container.innerHTML = `<div class="h-full flex items-center justify-center text-xs text-neutral-400">Log at least one mock test to view score trajectory.</div>`;
+        return;
+      }
+
+      const W = 600;
+      const H = 190;
+      const padL = 38;
+      const padR = 20;
+      const padT = 18;
+      const padB = 30;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const isDark = state.theme === 'dark';
+      const gridColor = isDark ? 'rgba(255,255,255,0.07)' : '#e6e3db';
+      const textColor = isDark ? '#9ca3af' : '#737373';
+
+      let grid = '';
+      [0, 25, 50, 75, 100].forEach((val) => {
+        const y = padT + plotH - (val / 100) * plotH;
+        grid += `
+          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${gridColor}" stroke-dasharray="3 3" />
+          <text x="${padL - 8}" y="${y + 3}" text-anchor="end" fill="${textColor}" font-size="10" font-family="JetBrains Mono">${val}%</text>
+        `;
+      });
+
+      const getX = (idx) => (sorted.length === 1 ? padL + plotW / 2 : padL + (idx / (sorted.length - 1)) * plotW);
+      const getY = (pct) => padT + plotH - (Math.min(100, Math.max(0, pct)) / 100) * plotH;
+
+      const buildLine = (keyFn, color, strokeW = 2, dashed = false) => {
+        const pts = sorted.map((t, i) => `${getX(i)},${getY(keyFn(t))}`).join(' ');
+        return `<polyline fill="none" stroke="${color}" stroke-width="${strokeW}" ${dashed ? 'stroke-dasharray="4 3"' : ''} stroke-linecap="round" stroke-linejoin="round" points="${pts}" />`;
+      };
+
+      let lines = '';
+      if (sorted.length > 1) {
+        state.subjects.forEach((s) => {
+          lines += buildLine(
+            (t) => ((Number((t.scores || {})[s.id] || 0)) / (t.maxPerSubject || 100)) * 100,
+            getSubTheme(s).hex,
+            1.6,
+            true
+          );
+        });
+        lines += buildLine((t) => getTestTotal(t).pct, '#6366f1', 2.8, false);
+      }
+
+      const points = sorted
+        .map((t, i) => {
+          const x = getX(i);
+          const { pct: tot } = getTestTotal(t);
+          const yTot = getY(tot);
+          const shortName = t.name.length > 12 ? t.name.slice(0, 11) + '…' : t.name;
+          return `
+            <circle cx="${x}" cy="${yTot}" r="4.5" fill="#6366f1" stroke="${isDark ? '#0e1015' : '#ffffff'}" stroke-width="2">
+              <title>${escapeHtml(t.name)} (${t.date}): Total ${tot}%</title>
+            </circle>
+            <text x="${x}" y="${Math.max(12, yTot - 9)}" text-anchor="middle" fill="#6366f1" font-size="10" font-weight="700" font-family="JetBrains Mono">${tot}%</text>
+            <text x="${x}" y="${H - 8}" text-anchor="middle" fill="${textColor}" font-size="10">${escapeHtml(shortName)}</text>
+          `;
+        })
+        .join('');
+
+      container.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-full overflow-visible">${grid}${lines}${points}</svg>`;
+    }
+
+    /* =========================================================================
+       11. DATA BACKUP: EXPORT & IMPORT JSON
+       ========================================================================= */
+    function exportData() {
+      try {
+        const safeName = (state.profile.name || 'studyos').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${safeName}-studyos-backup-${getLocalDateStr()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Backup exported as JSON');
+      } catch (err) {
+        showToast('Export failed', 'error');
+      }
+    }
+
+    function importData(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.subjects) || parsed.subjects.length === 0) {
+            throw new Error('Invalid StudyOS backup format');
+          }
+          state = { ...createEmptyState(), ...parsed, onboarded: true };
+          saveState();
+          document.getElementById('onboardingOverlay').classList.add('hidden');
+          applyTheme();
+          syncDynamicSubjectsUI();
+          updateHeaderProfileAndStreak();
+          updateExamCountdown();
+          switchView('dashboard');
+          closeModal();
+          showToast('Backup imported successfully');
+        } catch (err) {
+          showToast('Invalid JSON backup file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    /* =========================================================================
+       12. GLOBAL KEYBOARD SHORTCUTS & INITIALIZATION
+       ========================================================================= */
+    document.addEventListener('keydown', (e) => {
+      // Cmd/Ctrl + K -> Command Palette
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        const isOpen = !document.getElementById('cmdPaletteBackdrop').classList.contains('hidden');
+        isOpen ? closeCmdPalette() : openCmdPalette();
+      }
+      // Escape -> Close overlays
+      if (e.key === 'Escape') {
+        closeCmdPalette();
+        closeModal();
+        exitDeepFocus();
+      }
+      // Spacebar in Deep Focus mode -> Play/Pause timer
+      if (e.code === 'Space' && !document.getElementById('deepFocusOverlay').classList.contains('hidden')) {
+        e.preventDefault();
+        toggleTimer();
+      }
+    });
+
+    function init() {
+      applyTheme();
+      setInterval(updateExamCountdown, 1000);
+
+      const testDateInput = document.getElementById('testDate');
+      if (testDateInput) testDateInput.value = getLocalDateStr();
+
+      document.querySelectorAll('#desktopNav .nav-btn, #mobileNav .mobile-nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
+      });
+
+      if (!state.onboarded || state.subjects.length === 0) {
+        openOnboardingWizard();
+      } else {
+        syncDynamicSubjectsUI();
+        updateHeaderProfileAndStreak();
+        updateExamCountdown();
+        updateTimerUI();
+        switchView('dashboard');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
